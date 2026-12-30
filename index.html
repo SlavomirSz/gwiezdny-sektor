@@ -1,0 +1,1299 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Gwiezdny Sektor</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100dvh;display:flex;background:#070b1c;color:#d8e6ff;font:14px system-ui,sans-serif;overflow:hidden}
+#map{flex:1;min-width:0;min-height:0;position:relative}
+canvas#c{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+aside{width:310px;overflow:auto;padding:12px;background:#0d1430;border-left:1px solid #38e1ff66}
+h1{font-size:19px;margin:0 0 8px;color:#38e1ff;text-shadow:0 0 10px #38e1ff}
+button,select{font:inherit;color:inherit;background:#152048;border:1px solid #38e1ff88;border-radius:4px;padding:7px 10px;cursor:pointer;margin:2px 0}
+button:hover,button:focus-visible{box-shadow:0 0 8px #38e1ff}
+.p{display:flex;justify-content:space-between;padding:5px 8px;border-left:4px solid;margin:3px 0}
+.on{background:#22306a;font-weight:700}
+#cur{display:flex;gap:10px;align-items:center;margin:8px 0}
+#units button{display:block;width:100%;text-align:left}
+#log div{border-top:1px solid #ffffff18;padding:4px 0;font-size:13px}
+@media(max-width:700px){body{flex-direction:column}aside{width:100%;height:44dvh;border-left:0;border-top:1px solid #38e1ff66}}
+dialog{width:min(560px,92vw);max-height:85dvh;background:#0d1430;color:#d8e6ff;border:1px solid #38e1ff;border-radius:6px;line-height:1.45}
+dialog::backdrop{background:#000a}
+dialog h2{font-size:18px;color:#38e1ff}
+dialog h3{font-size:15px;margin-bottom:4px}
+#setup,#menu{border-width:2px;border-style:outset;box-shadow:0 0 30px #38e1ff55;background:linear-gradient(#17224d,#090f26)}
+#setup h2,#menu h2{text-align:center;margin-top:0}
+#menu{width:260px}#menu button,#setup select{width:100%}
+.slot{display:grid;grid-template-columns:22px 1fr 180px;gap:8px;align-items:center;padding:6px;margin:4px 0;background:#00000055;border-left:4px solid}
+.slot i{height:22px;border:2px inset #fff8}
+.row{display:flex;justify-content:space-between;gap:8px}
+#start{background:#0f6b4a;border-color:#5dff8f;font-weight:700;padding:10px 24px}
+#title{width:100vw;height:100dvh;max-width:none;max-height:none;border:0;text-align:center;background:radial-gradient(circle at 50% 35%,#1d2a66,#050817 70%)}
+#title[open]{display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:6px}
+.logo{font:800 clamp(38px,10vw,76px)/.95 system-ui;letter-spacing:.12em;text-transform:uppercase;margin:0;color:#fff;text-shadow:0 0 12px #38e1ff,0 0 40px #38e1ff}
+#title .row button{width:136px}#title svg{width:min(560px,100%);max-height:45dvh}#title button{width:min(280px,100%)}
+.lane{animation:fly 1s linear infinite}@keyframes fly{to{stroke-dashoffset:-17}}
+@media(prefers-reduced-motion:reduce){.lane{animation:none}}
+#end .row{flex-wrap:wrap;justify-content:center}
+#end{border:2px outset #ffd23f;text-align:center}#winner{font-size:24px}
+#end table{width:100%;border-collapse:collapse;font-size:13px}#end td,#end th{padding:4px;border-bottom:1px solid #ffffff22}#end td:first-child{text-align:left}
+.bar{height:8px;margin:2px 0 8px;border-radius:4px}
+#menu button.close,.close{float:right;width:auto;margin:0;padding:4px 10px}
+#menu label{display:block;margin:8px 0}#menu input{width:100%;accent-color:#38e1ff}
+#coach{margin-bottom:8px;max-height:55dvh;border-color:#ffd23f;line-height:1.4}#coach::backdrop{background:#0003}
+#legend{position:absolute;left:8px;top:8px;background:#0d1430cc;border:1px solid #38e1ff66;padding:5px 8px;font-size:11px}#info{position:absolute;left:8px;right:8px;bottom:8px;background:#0d1430ee;border:1px solid #ffd23f;border-radius:4px;padding:8px;pointer-events:none}
+#seed,#codeM,#codeE{font:14px monospace;background:#070b1c;color:#d8e6ff;border:1px solid #38e1ff88;border-radius:4px;padding:6px;text-align:center}#codeM{width:100%}
+aside.ana>:not(#ana){display:none}#aList button{display:block;width:100%;text-align:left}
+#pick{width:min(420px,94vw);text-align:center}#pGo{user-select:none;-webkit-user-select:none;touch-action:none;-webkit-touch-callout:none}.card{display:grid;grid-template-columns:56px 1fr;gap:2px 10px;width:100%;text-align:left;margin:6px 0;border:2px solid #38e1ff55;background:linear-gradient(120deg,#1a2657,#0b112b)}.card svg{grid-row:span 3;width:56px;height:56px;fill:none;stroke:#38e1ff;stroke-width:3}.card em{color:#ffd23f}.card.sel{border-color:#ffd23f;box-shadow:0 0 12px #ffd23f}
+#setup{width:min(440px,94vw);max-height:92dvh;padding:14px 14px 0}
+#setup h2{margin:0 40px 4px;font-size:19px}#setup h3{margin:8px 0 4px;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:#38e1ff}
+#setup .close{position:absolute;right:10px;top:10px;float:none}
+#setup select,#seed{min-height:36px;padding-top:4px;padding-bottom:4px;border-radius:6px}
+#setup .slot,.tg{display:grid;gap:10px;align-items:center;margin:0 0 4px;padding:3px 8px;min-height:44px;background:#00000050;border-radius:6px}
+#setup .slot{grid-template-columns:18px 1fr minmax(0,190px)}#setup .slot i{height:18px}
+.tg{grid-template-columns:30px 1fr 44px;border-left:4px solid #38e1ff66}.tg .ico{font-size:22px;text-align:center}.tg small{display:block;color:#9fb4dd;font-size:12px}
+.tg input{appearance:none;width:44px;height:24px;margin:0;border-radius:12px;background:#273057;border:1px solid #38e1ff88;position:relative;cursor:pointer}
+.tg input::after{content:"";position:absolute;top:2px;left:2px;width:18px;height:18px;border-radius:50%;background:#d8e6ff;transition:left .15s}
+.tg input:checked{background:#0f6b4a;border-color:#5dff8f}.tg input:checked::after{left:22px}.tg input:focus-visible{outline:2px solid #fff}
+.seedrow{display:flex;gap:6px;margin-top:6px}#setup #seed{flex:1;min-width:0;width:auto}#setup .seedrow button{width:46px;flex:none;margin:0}
+#setup .foot{position:sticky;bottom:0;background:#0d1531;padding:6px 0 12px;margin-top:8px}#warn{margin:0 0 6px;font-size:12px;color:#ffd23f;text-align:center;min-height:1em}
+#setup .foot button{min-height:40px;margin:0}#back{flex:1}#start{flex:2}
+#hud{position:absolute;left:6px;right:6px;top:6px;display:flex;gap:4px;pointer-events:none}
+.chip{flex:1;min-width:0;max-width:150px;background:#0d1430e6;border:2px solid;border-radius:8px;padding:3px 6px;font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.chip b{font-size:15px}.chip.on{background:#27397a;box-shadow:0 0 10px currentColor}
+#legend{top:62px!important}
+#side3{position:absolute;right:6px;bottom:86px;display:flex;flex-direction:column;gap:6px}#side3 button{width:44px;height:44px;margin:0;padding:0;font-size:20px;background:#0d1430e6}
+#bar{position:absolute;left:6px;right:6px;bottom:6px;display:flex;gap:6px;align-items:center;background:#0d1430f2;border:1px solid #38e1ff66;border-radius:12px;padding:6px}
+#bPv{width:60px;height:60px;flex:none;border-radius:6px;cursor:pointer}#bTxt{flex:1;min-width:0;font-size:13px;line-height:1.3}#bTxt small{display:block;color:#9fb4dd;max-height:2.6em;overflow:hidden}
+#bar button{flex:none;min-width:46px;height:46px;margin:0;font-size:20px}#bOk{background:#0f6b4a;border-color:#5dff8f}#bSkip{font-size:14px!important;font-weight:700}
+#info{bottom:86px!important;right:58px!important}#histBox summary{cursor:pointer;padding:8px 0;color:#38e1ff}
+body.shut aside:not(.ana){display:none}
+#hud[hidden],#bar[hidden],#side3[hidden],#bar>[hidden],#side3>[hidden]{display:none}
+#corr{width:min(440px,94vw);max-height:92dvh}#corr textarea{width:100%;background:#070b1c;color:#d8e6ff;border:1px solid #38e1ff88;border-radius:6px;font:11px monospace}#corr fieldset{border:1px solid #38e1ff55;border-radius:6px;margin:8px 0}#cWarn{color:#ffd23f;margin:4px 0}.cg{display:flex;gap:6px}.cg button:first-child{flex:1;text-align:left}#bSend{background:#0f6b4a;border-color:#5dff8f}
+</style></head><body>
+<div id="map"><canvas id="c"></canvas><div id="hud"></div>
+<div id="side3"><button id="hMenu" aria-label="Menu">☰</button><button id="hPanel" aria-label="Panel z listą i historią">▤</button><button id="hMis" aria-label="Moje misje">🎯</button></div>
+<div id="bar"><canvas id="bPv" width="112" height="112" aria-label="Obróć sektor" role="button"></canvas><div id="bTxt"><b id="bMsg"></b><small id="last"></small></div><button id="bRot" aria-label="Obróć">⟳</button><button id="bOk">✔</button><button id="bSend" hidden>✉</button><button id="bSkip">Pomiń ▶</button></div><details id="legend" hidden><summary>ℹ Legenda</summary>🟣 mgławica: ukończona stacja/baza +2<br>🟠 anomalia: ukończone +1 za sektor, nieukończone 0<br>⚫ czarna dziura: pole zablokowane</details><div id="info" hidden></div></div>
+<aside id="side">
+<div id="ana" hidden><div class="row"><button id="a0">⏮</button><button id="aP">◀</button><button id="aN">▶</button><button id="a9">⏭</button><button id="aX">✕ Wyjdź</button></div>
+<b id="aHead"></b><div id="aScore"></div><canvas id="aPv" width="110" height="110"></canvas><div id="aText"></div>
+<button id="aErr">📋 Znajdź największe błędy</button><label><input type="checkbox" id="aBots"> także komputera</label><div id="aList"></div></div>
+<h1>Gwiezdny Sektor</h1>
+<button id="menuBtn">☰ Menu (Esc)</button>
+<div id="players"></div><button id="misBtn" hidden>🎯 Moje misje</button>
+<div id="cur"><canvas id="pv" width="110" height="110"></canvas><div><div id="left"></div><button id="ok" hidden>✔ Połóż tutaj</button> <button id="rot">Obróć (R / spacja)</button></div></div>
+<b id="msg"></b><div id="units"></div>
+<details id="histBox"><summary>📜 Historia partii</summary><div id="log"></div></details>
+</aside>
+<dialog id="title">
+<h1 class="logo">Gwiezdny<br>Sektor</h1>
+<svg viewBox="0 0 400 220" role="img" aria-label="Planeta z pierścieniem, stacja kosmiczna i szlaki nadprzestrzenne">
+<g fill="#cfe0ff"><circle cx="83" cy="47" r="0.7"/><circle cx="166" cy="94" r="0.7"/><circle cx="249" cy="141" r="0.7"/><circle cx="332" cy="188" r="0.7"/><circle cx="15" cy="15" r="0.7"/><circle cx="98" cy="62" r="0.7"/><circle cx="181" cy="109" r="1.6"/><circle cx="264" cy="156" r="0.7"/><circle cx="347" cy="203" r="0.7"/><circle cx="30" cy="30" r="0.7"/><circle cx="113" cy="77" r="0.7"/><circle cx="196" cy="124" r="0.7"/><circle cx="279" cy="171" r="0.7"/><circle cx="362" cy="218" r="1.6"/><circle cx="45" cy="45" r="0.7"/><circle cx="128" cy="92" r="0.7"/><circle cx="211" cy="139" r="0.7"/><circle cx="294" cy="186" r="0.7"/><circle cx="377" cy="13" r="0.7"/><circle cx="60" cy="60" r="0.7"/><circle cx="143" cy="107" r="1.6"/><circle cx="226" cy="154" r="0.7"/><circle cx="309" cy="201" r="0.7"/><circle cx="392" cy="28" r="0.7"/><circle cx="75" cy="75" r="0.7"/><circle cx="158" cy="122" r="0.7"/><circle cx="241" cy="169" r="0.7"/><circle cx="324" cy="216" r="1.6"/><circle cx="7" cy="43" r="0.7"/><circle cx="90" cy="90" r="0.7"/><circle cx="173" cy="137" r="0.7"/><circle cx="256" cy="184" r="0.7"/><circle cx="339" cy="11" r="0.7"/><circle cx="22" cy="58" r="0.7"/><circle cx="105" cy="105" r="1.6"/><circle cx="188" cy="152" r="0.7"/><circle cx="271" cy="199" r="0.7"/><circle cx="354" cy="26" r="0.7"/><circle cx="37" cy="73" r="0.7"/><circle cx="120" cy="120" r="0.7"/><circle cx="203" cy="167" r="0.7"/><circle cx="286" cy="214" r="1.6"/><circle cx="369" cy="41" r="0.7"/><circle cx="52" cy="88" r="0.7"/><circle cx="135" cy="135" r="0.7"/><circle cx="218" cy="182" r="0.7"/><circle cx="301" cy="9" r="0.7"/><circle cx="384" cy="56" r="0.7"/><circle cx="67" cy="103" r="1.6"/><circle cx="150" cy="150" r="0.7"/><circle cx="233" cy="197" r="0.7"/><circle cx="316" cy="24" r="0.7"/><circle cx="399" cy="71" r="0.7"/><circle cx="82" cy="118" r="0.7"/><circle cx="165" cy="165" r="0.7"/><circle cx="248" cy="212" r="1.6"/><circle cx="331" cy="39" r="0.7"/><circle cx="14" cy="86" r="0.7"/><circle cx="97" cy="133" r="0.7"/><circle cx="180" cy="180" r="0.7"/><circle cx="263" cy="7" r="0.7"/><circle cx="346" cy="54" r="0.7"/><circle cx="29" cy="101" r="1.6"/><circle cx="112" cy="148" r="0.7"/><circle cx="195" cy="195" r="0.7"/><circle cx="278" cy="22" r="0.7"/><circle cx="361" cy="69" r="0.7"/><circle cx="44" cy="116" r="0.7"/><circle cx="127" cy="163" r="0.7"/></g>
+<defs><radialGradient id="pl" cx=".35" cy=".3"><stop offset="0" stop-color="#ffb37a"/><stop offset=".6" stop-color="#b0478f"/><stop offset="1" stop-color="#231447"/></radialGradient></defs>
+<circle cx="305" cy="85" r="58" fill="url(#pl)"/>
+<ellipse cx="305" cy="85" rx="94" ry="20" transform="rotate(-16 305 85)" fill="none" stroke="#ffd23f" stroke-width="4" stroke-dasharray="300 90" stroke-dashoffset="-190" opacity=".8"/>
+<path class="lane" d="M-10 190Q120 170 130 110T250 90M130 110Q200 200 410 180" fill="none" stroke="#38e1ff" stroke-width="3" stroke-dasharray="10 7"/>
+<g transform="translate(130 110)" stroke="#e3d4ff" stroke-width="2" fill="#8a6fd1"><circle r="34" fill="none" stroke-width="7" stroke="#8a6fd1"/><path d="M-34 0H34M0-34V34"/><circle r="13"/><circle r="5" fill="#ffb02e"/><path d="M-62-10h22v20h-22zM40-10h22v20H40z" fill="#2b5fb8"/></g>
+<path d="M248 90l-24-9 6 9-6 9z" fill="#fff"/><circle cx="222" cy="90" r="4" fill="#38e1ff"/>
+</svg>
+<button id="cont">Kontynuuj partię</button>
+<button id="tNew">Nowa gra ▶</button>
+<button id="tCorr">✉ Gra korespondencyjna</button>
+<button id="tHelp">Instrukcja</button>
+<div class="row"><button id="musT"></button><button id="sndT"></button></div>
+</dialog>
+<dialog id="coach"><button class="x close" aria-label="Zamknij">✕</button><h3 id="cTitle"></h3><canvas id="cPv" width="110" height="110" style="float:left;margin-right:10px"></canvas><div id="cText"></div><p style="clear:both"><button class="x">Rozumiem, dalej</button></p></dialog>
+<dialog id="pick"><h3 id="pTitle"></h3><div id="cards"></div><button id="pGo"></button> <button id="pX">Zamknij</button></dialog>
+<dialog id="corr"><button class="x close" aria-label="Zamknij">✕</button><h3>✉ Gra korespondencyjna</h3>
+<textarea id="cIn" rows="3" placeholder="Wklej zapis od przeciwnika, np. K7 12. 2:-1b G"></textarea><button id="cLoad">Wczytaj zapis</button><p id="cWarn"></p>
+<div id="cList"></div>
+<fieldset><legend>Nowa partia</legend><select id="cN"><option value="2">2 graczy</option><option value="3">3 graczy</option><option value="4">4 graczy</option></select> <select id="cSize"><option value="72">72 sektory</option><option value="108" selected>108</option><option value="144">144</option><option value="216">216</option></select><br><label><input type="checkbox" id="cDlc"> Anomalie i Surowce</label><br><button id="cNew">Załóż (grasz pierwszy)</button></fieldset>
+<div id="cOutBox" hidden><textarea id="cOut" rows="3" readonly></textarea><label><input type="checkbox" id="cFull"> Cała partia (gdy przeciwnik musi ją odtworzyć)</label><br><button id="cCopy">📋 Kopiuj dla przeciwnika</button></div></dialog>
+<dialog id="end"><button class="x close" aria-label="Zamknij">✕</button><h2 id="winner"></h2><div id="stats"></div><p><input id="codeE" readonly aria-label="Kod tej mapy"> <button class="copy" data-from="codeE">📋 Kopiuj kod</button></p>
+<div class="row"><button id="anaBtn">🔍 Analiza partii</button><button id="eSend" hidden>✉ Wyślij</button><button id="see">Obejrzyj mapę</button><button id="home">Menu główne</button><button id="again">Nowa gra ▶</button></div></dialog>
+<dialog id="setup"><button class="x close" aria-label="Zamknij">✕</button>
+<h2>Nowa potyczka</h2>
+<h3>Frakcje</h3>
+<label class="slot" style="border-color:#ff4d7d"><i style="background:#ff4d7d"></i><span>Karmazyn</span><select id="s0"><option value="h" selected>Człowiek</option><option value="1">Komputer: łatwy</option><option value="2">Komputer: średni</option><option value="3">Komputer: trudny</option><option value="off">Zamknięte</option></select></label>
+<label class="slot" style="border-color:#ffd23f"><i style="background:#ffd23f"></i><span>Solarianie</span><select id="s1"><option value="h">Człowiek</option><option value="1">Komputer: łatwy</option><option value="2" selected>Komputer: średni</option><option value="3">Komputer: trudny</option><option value="off">Zamknięte</option></select></label>
+<label class="slot" style="border-color:#5dff8f"><i style="background:#5dff8f"></i><span>Verdanie</span><select id="s2"><option value="h">Człowiek</option><option value="1">Komputer: łatwy</option><option value="2">Komputer: średni</option><option value="3">Komputer: trudny</option><option value="off" selected>Zamknięte</option></select></label>
+<label class="slot" style="border-color:#c98bff"><i style="background:#c98bff"></i><span>Ametyst</span><select id="s3"><option value="h">Człowiek</option><option value="1">Komputer: łatwy</option><option value="2">Komputer: średni</option><option value="3">Komputer: trudny</option><option value="off" selected>Zamknięte</option></select></label>
+<h3>Mapa</h3>
+<select id="size"><option value="72">Mała: 72 sektory, 7 jednostek</option><option value="108" selected>Średnia: 108 sektorów, 9 jednostek</option><option value="144">Duża: 144 sektory, 11 jednostek</option><option value="216">Ogromna: 216 sektorów, 14 jednostek</option></select>
+<div class="seedrow"><input id="seed" aria-label="Kod mapy" placeholder="Kod mapy (puste = losowa)" autocapitalize="characters" autocomplete="off"><button id="roll" title="Wylosuj kod" aria-label="Wylosuj kod">🎲</button><button class="copy" data-from="seed" title="Kopiuj kod" aria-label="Kopiuj kod">📋</button></div>
+<h3>Dodatki i tryby</h3>
+<label class="tg"><span class="ico">🌌</span><span><b>Anomalie i Surowce</b><small>Strefy na mapie i 3 surowce</small></span><input type="checkbox" role="switch" id="dlc"></label>
+<label class="tg"><span class="ico">🎯</span><span><b>Tajne misje</b><small>1–3 na gracza, niespełniona: −½ premii</small></span><input type="checkbox" role="switch" id="mis"></label>
+<label class="tg"><span class="ico">🎓</span><span><b>Tryb nauki</b><small>Komputer tłumaczy i podpowiada</small></span><input type="checkbox" role="switch" id="learn"></label>
+<div class="foot"><p id="warn">Start kasuje trwającą partię.</p><div class="row"><button id="back">Wróć</button><button id="start">Rozpocznij ▶</button></div></div>
+</dialog>
+<dialog id="menu"><button class="x close" aria-label="Zamknij">✕</button>
+<h2>Menu</h2>
+<button class="x">▶ Wznów grę</button>
+<button id="new">Nowa gra</button>
+<button id="fit">Wyśrodkuj mapę</button>
+<button id="mus"></button>
+<button id="snd"></button>
+<label>Głośność muzyki: <output id="mvOut"></output><input id="mv" type="range" min="0" max="200" step="5"></label>
+<label>Głośność efektów: <output id="svOut"></output><input id="sv" type="range" min="0" max="200" step="5"></label>
+<label>Kod tej mapy<input id="codeM" readonly></label><button class="copy" data-from="codeM">📋 Kopiuj kod</button>
+<button id="next"></button>
+<button id="res">Wyniki partii</button>
+<button id="helpBtn">Instrukcja</button>
+</dialog>
+<dialog id="help"><button class="x close" aria-label="Zamknij">✕</button>
+<h2>Instrukcja</h2>
+<p>Wspólnie budujecie mapę sektora. Wygrywa frakcja z największą liczbą punktów.</p>
+<h3>Nowa gra</h3>
+<p>W każdym z 4 slotów wybierz człowieka, komputer (łatwy, średni lub trudny) albo zamknij slot. Potrzebne są co najmniej 2 frakcje. Poziomy można mieszać, mogą też grać same komputery.</p>
+<p>Mapa: mała (72 sektory w stosie), średnia (108), duża (144) lub ogromna (216). Gra zaczyna się od jednego sektora na środku.</p>
+<h3>Współrzędne</h3>
+<p>Każdy sektor i wolne pole mają oznaczenie x:y. Start to 0:0, x rośnie w prawo, a y w górę. Historia podaje, gdzie położono sektor.</p>
+<h3>Twoja tura</h3>
+<ol><li>Obejrzyj dobrany sektor i w razie potrzeby go obróć.</li>
+<li>Połóż go obok istniejących. Wszystkie stykające się krawędzie muszą pasować: szlak, stacja albo próżnia.</li>
+<li>Możesz wysłać 1 jednostkę na element tego sektora, jeśli w całej połączonej sieci nie ma jeszcze żadnej. Wybierz przycisk albo numerowany znacznik na sektorze. Możesz też pominąć.</li></ol>
+<p>Ramka wokół sektora pokazuje ostatni ruch komputera.</p>
+<h3>Jednostki i punkty</h3>
+<p>Liczba jednostek na gracza zależy od mapy: mała 7, średnia 9, duża 11, ogromna 14.</p>
+<table border="1" cellpadding="4" style="border-collapse:collapse">
+<tr><th>Jednostka</th><th>W trakcie gry</th><th>Na koniec, gdy nieukończone</th></tr>
+<tr><td>Pilot (szlak)</td><td>1 pkt za sektor</td><td>1 pkt za sektor</td></tr>
+<tr><td>Inżynier (stacja)</td><td>2 pkt za sektor, +2 za rdzeń</td><td>1 pkt za sektor, +1 za rdzeń</td></tr>
+<tr><td>Naukowiec (baza)</td><td>9 pkt po otoczeniu 8 sektorami</td><td>1 pkt + 1 za każdego sąsiada</td></tr>
+<tr><td>Górnik (próżnia)</td><td>zostaje do końca</td><td>3 pkt za każdą ukończoną stację przy jego polu</td></tr></table>
+<p>Szlak jest ukończony, gdy oba końce są zamknięte (węzłem, stacją, bazą) albo tworzy pętlę. Stacja jest ukończona, gdy nie ma otwartych krawędzi. Po punktacji jednostki wracają (poza górnikami do końca gry).</p>
+<p>Po połączeniu sieci punkty bierze frakcja z największą liczbą jednostek, a przy remisie każda z remisujących.</p>
+<h3>Ekran gry</h3>
+<p>U góry: punkty i wolne jednostki (♟) każdej frakcji. Na dole: dobrany sektor (dotknij, aby obrócić), ✔ zatwierdza ruch, „Pomiń ▶” kończy turę bez jednostki. Jednostkę wysyłasz, dotykając znacznika na sektorze: P pilot, I inżynier, G górnik, N naukowiec. Przyciski: ☰ menu, ▤ panel z listą i historią, 🎯 misje.</p>
+<h3>Sterowanie</h3>
+<ul><li>Kładzenie: pierwsze dotknięcie lub kliknięcie pola pokazuje podgląd, drugie w to samo pole (albo „✔ Połóż tutaj”) zatwierdza. Czerwona ramka: w tym obrocie nie pasuje.</li><li>Przytrzymaj szlak, stację, pole lub bazę, aby zobaczyć całą sieć, właściciela i szansę domknięcia (dla pola próżni: stacje, a dla bazy: sąsiadów). Myszką przytrzymaj lewy przycisk ok. pół sekundy. Kolejne dotknięcie lub kliknięcie zamyka podgląd, a komputery w tym czasie czekają.</li><li>Obrót: przycisk, R lub spacja.</li><li>Menu (☰ lub Esc): wznowienie, nowa gra, wyśrodkowanie mapy, instrukcja, dźwięk i głośność, kod mapy, a po partii także wyniki. Komputery czekają, gdy menu jest otwarte.</li>
+<li>Mapa: przeciągaj, aby przesuwać; kółko myszy lub dwa palce przybliżają.</li>
+<li>Zielone pole pasuje od razu, szare przerywane po obrocie.</li></ul>
+<p>Gra kończy się po wyczerpaniu stosu. Sektor, którego nie da się nigdzie położyć, jest odrzucany.</p>
+<h3>Dźwięk</h3>
+<p>Pięć utworów zmienia się samo, a w menu możesz przejść do następnego. Muzykę i efekty włączysz lub wyłączysz osobno na ekranie startowym albo w menu; tam też ustawisz ich głośność suwakami (0–200%). Dźwięk rusza po pierwszym kliknięciu.</p>
+<h3>🎓 Tryb nauki</h3>
+<p>Włączasz go przy nowej grze. Komputer po swoim ruchu tłumaczy, co wybrał i jaka była druga opcja. Gdy Twój ruch jest wyraźnie słabszy od najlepszego, jaki widzi, pokazuje lepszy (złota ramka). W tym trybie wszystkie boty grają tą samą strategią, niezależnie od poziomu. Liczby to szacunki, nie pewniki.</p>
+<h3>🌌 DLC: Anomalie i Surowce</h3>
+<p>Włączasz go przy nowej grze. Legendę stref rozwiniesz przyciskiem „ℹ Legenda” na mapie.</p>
+<ul><li><b>Surowce</b> (D – Deuter, K – Kryształy, A – Antymateria): leżą na części stacji. Dostaje je frakcja, która położy sektor zamykający kompleks, także bez własnego inżyniera. Na koniec za przewagę w każdym surowcu jest +10 pkt (przy remisie dla każdego z remisujących).</li>
+<li><b>Mgławica</b> (fiolet): ukończona stacja lub baza, która w niej leży, daje +2 pkt.</li>
+<li><b>Anomalia</b> (pomarańcz): ukończony szlak lub stacja dostaje +1 pkt za każdy sektor w anomalii. Na koniec gry nieukończone obiekty (szlak, stacja, baza) zahaczające o nią dają 0 pkt.</li>
+<li><b>Czarna dziura</b>: nie można tam położyć sektora. Szlaku ani stacji skierowanych w dziurę nie da się już domknąć. Dla bazy badawczej dziura liczy się jak zajęte pole.</li></ul>
+<h3>🔍 Analiza partii</h3>
+<p>Na ekranie wyników przejdziesz partię ruch po ruchu (przyciski lub strzałki). Przy ruchu zobaczysz, czy był wyraźnie lepszy (złota ramka), i dlaczego. „Znajdź największe błędy” zbiera do 4 ruchów na każdą ludzką frakcję (po zaznaczeniu także komputera), a „strata” to szacunek w punktach. Ocena nie zna kolejności późniejszych sektorów i jest tylko przybliżeniem. Działa dla partii rozpoczętych w tej wersji.</p>
+<h3>🎯 Tajne misje</h3>
+<p>Włączasz je przy nowej grze. Liczba misji zależy od liczby sektorów na gracza (rozmiar mapy ÷ liczba graczy):</p>
+<ul><li>poniżej 30: wybierasz 1 z 2 kart, progi o 1 niższe,</li><li>30–49: 2 z 3,</li><li>50 i więcej: 3 z 4,</li><li>od 70: dodatkowo wyższe progi (liczby o 1, rozmiary o 2, dystans o 3).</li></ul>
+<p>Dokładny próg widać na karcie. Spełniona misja daje premię, a <b>niespełniona odejmuje połowę premii</b> (zaokrągloną w dół), więc wynik może spaść poniżej zera. Kart nie można wymieniać ani odrzucać w trakcie gry.</p>
+<p>„Ukończ” oznacza, że masz na obiekcie przewagę jednostek w chwili domknięcia. Swoje karty i postęp zobaczysz pod „🎯 Moje misje”, trzymając przycisk. Misje surowcowe i strefowe pojawiają się tylko z „Anomaliami i Surowcami”. Boty też mają misje; łatwy gra bez względu na nie.</p>
+<h3>✉ Gra korespondencyjna</h3>
+<p>Załóż partię, zrób ruch, dotknij ✉ i wyślij zapis. Przeciwnik wkleja go u siebie, rusza się i odsyła. Bez komputera, tajnych misji i trybu nauki.</p>
+<p>Zapis, np. „K7 12. 2:-1b G2”: partia K7, ruch 12, pole 2:-1, obrót b (a–d), jednostka G (P pilot, I inżynier, G górnik, N naukowiec), 2 to drugi taki element na sektorze. Pierwsza wiadomość ma dodatkowo kod mapy i liczbę graczy.</p>
+<p>Gdy ktoś straci partię lub opuści ruch, zaznacz „Cała partia” i wyślij mu ją, gdy ma ruch.</p>
+<h3>Kod mapy</h3>
+<p>Kod (w menu i na ekranie wyników) pozwala zagrać na tej samej talii, strefach i surowcach. Przed startem możesz go wylosować i skopiować w „Nowej potyczce”. Cudzy kod wklej w to samo pole; rozmiar mapy i dodatek ustawią się same. Przebieg mapy nadal zależy od ruchów, a liczba graczy od tego, komu trafi który sektor.</p>
+<h3>Wyniki i zapis</h3>
+<p>Po partii zobaczysz zwycięzcę i statystyki frakcji oraz najdłuższy szlak i największą stację. Gra zapisuje się automatycznie w tej przeglądarce, a na ekranie startowym możesz ją kontynuować. Nowa gra zastępuje zapis.</p>
+<button class="x">Zamknij</button>
+</dialog>
+<script>
+const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
+const D=[[0,-1],[1,0],[0,1],[-1,0]],DN=['góra','prawo','dół','lewo'],NAME={r:'szlak',s:'stacja',v:'próżnia'};
+const COLS=['#ff4d7d','#ffd23f','#5dff8f','#c98bff'],NAMES=['Karmazyn','Solarianie','Verdanie','Ametyst'];
+let COL,FN;
+const factions=()=>{COL=players.map(p=>COLS[p.c]);FN=players.map(p=>NAMES[p.c])};
+const paused=()=>!!hl||['corr','pick','coach','title','end','setup','menu','help'].some(id=>$(id).open);
+const UNIT={r:'Pilot (szlak)',s:'Inżynier (stacja)',f:'Górnik (próżnia)',m:'Naukowiec (baza)'};
+const E=[[0,0],[100,0],[100,100],[0,100]],M=[[50,0],[100,50],[50,100],[0,50]],P=[[25,0],[75,0],[100,25],[100,75],[75,100],[25,100],[0,75],[0,25]];
+// krawędzie (góra,prawo,dół,lewo), flagi: j=moduły połączone, m=baza, c=rdzeń; liczba sztuk
+const DECK='vvvvm4 vvrvm2 ssssjc1 rvrv8 vvrr9 vrrr4 rrrr1 svvv5 ssvvj3 ssvvjc2 ssvv2 vsvsj1 vsvsjc2 svsv3 sssvj3 sssvjc1 sssrj1 sssrjc2 srrv3 svrr3 srrr3 srvr4 ssrrj3 ssrrjc2';
+let board,deck,cur,players,turn,phase,last,cam={x:50,y:50,z:1},over,timer,mark,size;
+const UNITS={72:7,108:9,144:11,216:14};
+
+// ---- DLC: Anomalie i Surowce ----
+let dlc=false,Z={};
+const RES={d:['D','#4dd2ff','Deuter'],k:['K','#ff6ad5','Kryształy'],a:['A','#b6ff3b','Antymateria']};
+const zone=(x,y)=>dlc?Z[x+','+y]:undefined;
+function genZones(){
+  Z={};
+  const rnd=n=>rand()*n|0;
+  const put=(type,count,min,max,shape)=>{
+    for(let done=0,tries=0;done<count&&tries<300;tries++){
+      const x=rnd(2*max+1)-max,y=rnd(2*max+1)-max,cells=shape.map(([a,b])=>[x+a,y+b]);
+      if(cells.some(([a,b])=>Math.max(Math.abs(a),Math.abs(b))<min||Z[a+','+b]))continue;
+      cells.forEach(([a,b])=>Z[a+','+b]=type);done++;
+    }
+  };
+  put('h',1+rnd(2),2,4,[[0,0]]);
+  put('n',2+rnd(2),2,6,[[0,0],[1,0],[0,1],[1,1],[-1,0]]);
+  put('a',2,2,6,[[0,0],[1,0],[0,1],[0,-1]]);
+}
+// punkty za obiekt po uwzględnieniu stref
+function zpts(tiles,open,kind,pts){
+  if(!dlc)return pts;
+  const zs=[...tiles].map(t=>zone(t.x,t.y)),a=zs.filter(z=>z=='a').length;
+  if(open)return a?0:pts;
+  return pts+(kind!='m'?a:0)+(kind!='r'&&zs.includes('n')?2:0);
+}
+// surowce ze stacji, które zamknął właśnie położony sektor (każdy kompleks raz)
+function loot(t){
+  const out=[],seen=new Set();
+  if(dlc)t.F.forEach((f,i)=>{
+    if(f.k!='s')return;
+    const C=comp(t,i);if(C.open||seen.has(C.key))return;seen.add(C.key);
+    C.items.forEach(([,h])=>h.res&&out.push(h.res));
+  });
+  return out;
+}
+function collect(){
+  const got=loot(last);if(!got.length)return;
+  got.forEach(r=>players[turn].res[r]++);
+  log(`${FN[turn]} zdobywa: ${got.map(r=>RES[r][2]).join(', ')}.`,'💎',turn);
+}
+function bonus(){
+  if(!dlc)return;
+  for(const k in RES){
+    const max=Math.max(...players.map(p=>p.res[k]));if(!max)continue;
+    const win=players.flatMap((p,i)=>p.res[k]==max?[i]:[]);
+    win.forEach(i=>{players[i].s+=10;players[i].st.b=(players[i].st.b||0)+10});
+    log(`${RES[k][2]}: +10 pkt dla: ${win.map(i=>FN[i]).join(', ')}`,'💎',win[0]);
+  }
+}
+function drawZones(){
+  const t=typeof performance=='undefined'?0:performance.now()/700,pulse=1+Math.sin(t)*.06;
+  for(const k in Z){
+    const[x,y]=k.split(',').map(v=>v*100+50),z=Z[k];
+    const gr=g.createRadialGradient?.(x,y,5,x,y,78*pulse);
+    const col=z=='n'?['#c44dff66','#22d3c500']:z=='a'?['#ff8a0066','#7b2cff00']:['#000','#6a3cff00'];
+    if(gr){gr.addColorStop(0,col[0]);gr.addColorStop(1,col[1]);circle(g,x,y,78*pulse,gr)}
+    if(z=='h'){circle(g,x,y,24,'#000');g.strokeStyle='#b58cff';g.lineWidth=3;for(let i=0;i<3;i++){g.beginPath();g.arc(x,y,30+i*7,t+i*2,t+i*2+3.5);g.stroke()}}
+  }
+}
+// ramka na sektorze leżącym w strefie, żeby była widoczna także po zabudowaniu
+function zoneMark(t){
+  const z=zone(t.x,t.y);if(!z)return;
+  g.strokeStyle=z=='n'?'#d06bff':'#ff8a00';g.lineWidth=4;g.setLineDash(z=='a'?[10,6]:[]);g.strokeRect(4,4,92,92);g.setLineDash([]);
+}
+// pozycja sektora: start to 0:0, x rośnie w prawo, y w górę
+const pos=(x,y)=>x+':'+(0-y);
+function tag(x,y,col){
+  const s=pos(x/100,y/100);
+  g.font='11px monospace';g.textAlign='left';g.textBaseline='middle';
+  g.fillStyle='#070b1ccc';g.fillRect(x+3,y+85,g.measureText(s).width+4,12);
+  g.fillStyle=col;g.fillText(s,x+5,y+91);
+}
+// kod mapy: rozmiar-dodatek-ziarno; steruje talią, strefami i surowcami
+let code='',rand=Math.random;
+const CODE=/^(72|108|144|216)-([DB])-([A-Z0-9]{6})$/;
+function seeded(str){
+  let a=2166136261;for(const ch of str)a=Math.imul(a^ch.charCodeAt(0),16777619);
+  return()=>{a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+}
+const newCode=()=>`${$('size').value}-${$('dlc').checked?'D':'B'}-${Math.random().toString(36).slice(2,8).toUpperCase().padEnd(6,'X')}`;
+function prepareCode(){
+  const typed=$('seed').value.trim().toUpperCase(),m=typed.match(CODE);
+  if(m){$('size').value=m[1];$('dlc').checked=m[2]=='D';code=typed}
+  else code=newCode();
+  rand=seeded(code);$('seed').value='';
+}
+const showCode=()=>{$('codeM').value=$('codeE').value=code||'brak (starsza partia)'};
+let pend=null,hl=null,hold,held=false;
+// który element sektora leży w punkcie (x,y) z zakresu 0..100
+function hit(t,x,y){
+  const find=fn=>t.F.findIndex(fn),d=(a,b)=>Math.hypot(a-x,b-y);
+  const m=find(f=>f.k=='m');if(m>=0&&d(50,50)<=21)return m;
+  g.setTransform(1,0,0,1,0,0);
+  const st=find(f=>f.k=='s'&&(stationPath(g,f),g.isPointInPath(x,y)));if(st>=0)return st;
+  const road=find(f=>{
+    if(f.k!='r')return false;
+    const a=M[f.p[0]],b=f.p.length==2?M[f.p[1]]:[50,50],q=f.p.length==2?[50,50]:[(a[0]+50)/2,(a[1]+50)/2];
+    for(let u=0;u<=1;u+=.05){const v=1-u;if(d(v*v*a[0]+2*u*v*q[0]+u*u*b[0],v*v*a[1]+2*u*v*q[1]+u*u*b[1])<=8)return true}
+    return false;
+  });
+  if(road>=0)return road;
+  let best=-1,near=1e9;
+  t.F.forEach((f,i)=>{if(f.k=='f')f.p.forEach(p=>{const n=d(...P[p]);if(n<near){near=n;best=i}})});
+  return best;
+}
+// przytrzymanie: podświetl całą sieć i powiedz, czyja jest i czy da się ją domknąć
+function inspect(wx,wy){
+  const t=at(Math.floor(wx/100),Math.floor(wy/100));if(!t)return;
+  const lx=wx-t.x*100,ly=wy-t.y*100;
+  let i=t.F.findIndex(f=>f.m!==null&&Math.hypot(anchor(f)[0]-lx,anchor(f)[1]-ly)<14);
+  if(i<0)i=hit(t,lx,ly);if(i<0)return;
+  const f=t.F[i],C=f.k=='m'?{items:[[t,f]],tiles:new Set([t]),m:f.m===null?[]:[f],open:around(t)<8}:comp(t,i);
+  const cells=[];
+  for(const u of C.tiles){
+    const mine=new Set(C.items.filter(a=>a[0]==u).map(a=>u.F.indexOf(a[1])));
+    for(let x=2.5;x<100;x+=5)for(let y=2.5;y<100;y+=5)if(mine.has(hit(u,x,y)))cells.push([u.x*100+x,u.y*100+y]);
+  }
+  let text=`<b>${{r:'Szlak',s:'Stacja',f:'Pole próżni',m:'Baza badawcza'}[f.k]}</b>, sektorów: ${C.tiles.size}<br>`;
+  text+=C.m.length?'Jednostki: '+players.map((_,p)=>[p,C.m.filter(h=>h.m==p).length]).filter(a=>a[1]).map(([p,n])=>`<b style="color:${COL[p]}">${FN[p]} ×${n}</b>`).join(', '):'Bez jednostek';
+  if(f.k=='m')text+=`<br>Sąsiedzi: ${around(t)} z 8`+(C.open?'':' (ukończona)');
+  else if(f.k=='f'){
+    const all=new Set(),done=new Set();
+    C.items.forEach(([a,h])=>h.adj.forEach(j=>{const S=comp(a,j);all.add(S.key);if(!S.open)done.add(S.key)}));
+    text+=`<br>Stacje przy polu: ${all.size}, ukończone: ${done.size} (teraz warte ${3*done.size} pkt)`;
+  }else if(!C.open)text+='<br>✅ Ukończony obiekt';
+  else{
+    odds=new Map();if(cur)deck.push(cur);const q=chance(C);if(cur)deck.pop();
+    text+=q?`<br>Otwarty, szansa domknięcia ok. ${Math.max(1,Math.min(95,Math.round(q*100)))}%`:'<br>⛔ Nie da się już domknąć (czarna dziura albo brak pasującego sektora)';
+  }
+  if([...C.tiles].some(u=>zone(u.x,u.y)=='a'))text+='<br>🟠 W anomalii: nieukończone da 0 pkt';
+  hl={cells};$('info').innerHTML=text+'<br><small>Dotknij mapy, aby zamknąć.</small>';$('info').hidden=false;render();
+}
+function uninspect(){hl=null;$('info').hidden=true;render()}
+// ---- tajne misje ----
+let misOn=false;
+const ART={s:'<path d="M30 4 52 17V43L30 56 8 43V17Z" fill="#8a6fd1"/><circle cx="30" cy="30" r="9"/>',
+ r:'<path d="M4 50Q30 46 30 30T56 10" stroke-dasharray="7 4"/><circle cx="6" cy="50" r="4"/><circle cx="54" cy="11" r="4"/>',
+ m:'<circle cx="30" cy="34" r="17"/><circle cx="30" cy="34" r="6" fill="#ff9f43"/><path d="M30 17V5M22 5h16"/>',
+ far:'<path d="M14 46 24 24Q36 6 52 8Q54 24 36 36Z"/><path d="M14 46 6 54M20 50l-4 8M10 40l-8 4" stroke="#ff9f43"/>',
+ f:'<path d="M8 38 18 20 34 16 50 28 46 46 26 52Z" fill="#6b6378"/><circle cx="24" cy="32" r="4"/><circle cx="38" cy="38" r="3"/>',
+ res:'<path d="M30 4 46 22 30 56 14 22Z" fill="#ff6ad5"/><path d="M14 22H46M30 4V56"/>',
+ z:'<circle cx="30" cy="30" r="7" fill="#000"/><path d="M30 14A16 16 0 1 1 14 30M30 52A22 22 0 0 1 30 8" stroke="#c98bff"/>'};
+// [nazwa, opis ({n}=próg), punkty, próg, rysunek, tylko DLC, łatwość, postęp, skalowanie: 1 liczba, 2 rozmiar, 3 dystans]
+const MIS=[
+['Inżynierowie','Ukończ stacje: {n}',10,3,'s',0,.6,m=>m.s,1],
+['Metropolia','Ukończ stację z co najmniej {n} sektorami',12,5,'s',0,.4,m=>m.ms,2],
+['Posterunki','Ukończ stacje po najwyżej 2 sektory: {n}',8,2,'s',0,.8,m=>m.small,1],
+['Serce reaktora','Ukończ stację z rdzeniem',10,1,'s',0,.5,m=>m.core],
+['Kurierzy','Ukończ szlaki: {n}',8,3,'r',0,.8,m=>m.r,1],
+['Magistrala','Ukończ szlak z co najmniej {n} sektorami',10,5,'r',0,.5,m=>m.mr,2],
+['Obserwatorium','Ukończ bazę badawczą',10,1,'m',0,.5,m=>m.m],
+['Sieć badawcza','Ukończ bazy badawcze: {n}',16,2,'m',0,.2,m=>m.m],
+['Rubież','Ukończ obiekt co najmniej {n} pól od startu',12,5,'far',0,.4,m=>m.far,3],
+['Cztery strony','Ukończ obiekty w ćwiartkach mapy: {n}',12,3,'far',0,.4,m=>[1,2,4,8].filter(b=>m.q&b).length,1],
+['Wszechstronni','Ukończ szlak, stację i bazę',14,3,'far',0,.3,m=>!!m.r+!!m.s+!!m.m],
+['Złoża','Miej górnika przy polu z ukończonymi stacjami: {n}',10,3,'f',0,.6,m=>m.field,1],
+['Kolonia górnicza','Zakończ grę z górnikami na polach: {n}',8,3,'f',0,.7,m=>m.miners,1],
+['Tankowiec','Zbierz Deuter: {n}',8,2,'res',1,.6,(m,p)=>p.res.d,1],
+['Jubilerzy','Zbierz Kryształy: {n}',8,2,'res',1,.6,(m,p)=>p.res.k,1],
+['Antyświat','Zbierz Antymaterię: {n}',8,2,'res',1,.6,(m,p)=>p.res.a,1],
+['Pełne ładownie','Zbierz każdy z 3 surowców',12,3,'res',1,.4,(m,p)=>['d','k','a'].filter(k=>p.res[k]).length],
+['Mgławicowi badacze','Ukończ stację lub bazę w mgławicy',10,1,'z',1,.5,m=>m.neb],
+['Śmiałkowie','Ukończ szlak lub stację w anomalii',12,1,'z',1,.4,m=>m.ano],
+['Horyzont zdarzeń','Ukończ obiekt sąsiadujący z czarną dziurą',12,1,'z',1,.3,m=>m.hole],
+['Kolos','Ukończ obiekt z co najmniej {n} sektorami',12,6,'r',0,.4,m=>Math.max(m.ms,m.mr),2],
+['Plac budowy','Ukończ dowolne obiekty: {n}',10,4,'s',0,.7,m=>m.s+m.r+m.m,1],
+['Podwójny rdzeń','Ukończ stacje z rdzeniem: {n}',14,2,'s',0,.25,m=>m.core,1]];
+// sektorów na gracza: od tego zależy liczba kart i progi
+const perPlayer=()=>size/players.length;
+const keepCount=()=>perPlayer()<30?1:perPlayer()<50?2:3;
+function need(k){
+  const[,,,t,,,,,sc]=MIS[k],q=perPlayer(),d=q<30?-1:q>=70?1:0;
+  return sc==1?Math.max(1,t+d):sc==2?t+(d>0?2:d):sc==3?t+(d>0?3:d):t;
+}
+const penalty=k=>Math.floor(MIS[k][2]/2);
+const mpNew=()=>({s:0,r:0,m:0,ms:0,mr:0,small:0,core:0,far:0,q:0,field:0,miners:0,neb:0,ano:0,hole:0});
+const objInfo=(C,k)=>({k,tiles:[...C.tiles],core:C.core});
+function advance(m,o){
+  if(o.k=='f'){m.field=Math.max(m.field,o.st);m.miners++;return}
+  const n=o.tiles.length;m[o.k]++;
+  if(o.k=='s'){m.ms=Math.max(m.ms,n);if(n<=2)m.small++;if(o.core)m.core++}
+  if(o.k=='r')m.mr=Math.max(m.mr,n);
+  for(const{x,y}of o.tiles){
+    m.far=Math.max(m.far,Math.abs(x),Math.abs(y));
+    if(x&&y)m.q|=1<<((x>0)+2*(y>0));
+    const z=zone(x,y);if(z=='n'&&o.k!='r')m.neb=1;if(z=='a'&&o.k!='m')m.ano=1;
+    if(D.some(([a,b])=>zone(x+a,y+b)=='h'))m.hole=1;
+  }
+}
+// ile punktów misji „przybliża” obiekt (lub zdobyte surowce) graczowi i
+function want(i,o,got){
+  const p=players[i];if(!misOn||!p.mis.length)return 0;
+  const m={...p.mp},q={res:{...p.res}};
+  if(o)advance(m,o);if(got)got.forEach(r=>q.res[r]++);
+  const turns=deck.length/players.length;
+  return p.mis.reduce((sum,k)=>{
+    const t=need(k),f=MIS[k][7],old=Math.min(t,+f(p.mp,p)),now=Math.min(t,+f(m,q));
+    if(now<=old)return sum;
+    const chance=now>=t?1:Math.min(1,turns/((t-now)*(MIS[k][8]==2?3:9)));
+    return sum+(MIS[k][2]+penalty(k))*((now/t)**1.5*chance-(old/t)**1.5*chance);
+  },0);
+}
+function reached(ms,o){
+  const cnt=players.map((_,i)=>ms.filter(f=>f.m==i).length),max=Math.max(...cnt);
+  cnt.forEach((c,i)=>{if(c&&c==max)advance(players[i].mp,o)});
+}
+function fieldStats(i){
+  let field=0,miners=0;
+  for(const t of board.values())t.F.forEach((f,j)=>{
+    if(f.k!='f'||f.m!==i)return;miners++;
+    const S=new Set();comp(t,j).items.forEach(([u,h])=>h.adj.forEach(a=>{const C=comp(u,a);if(!C.open)S.add(C.key)}));
+    field=Math.max(field,S.size);
+  });
+  return{field,miners};
+}
+const snap=()=>players.forEach((p,i)=>Object.assign(p.mp,fieldStats(i)));
+function scoreMissions(){
+  if(misOn)players.forEach((p,i)=>p.mis.forEach(k=>{
+    const ok=MIS[k][7](p.mp,p)>=need(k),v=ok?MIS[k][2]:-penalty(k);
+    p.s+=v;const key=ok?'mis':'pen';p.st[key]=(p.st[key]||0)+Math.abs(v);
+    log(`${FN[i]} ${ok?'spełnia':'nie spełnia'} misji „${MIS[k][0]}”: ${v>0?'+':''}${v} pkt.`,'🎯',i);
+  }));
+}
+function deal(){
+  const ids=MIS.map((_,k)=>k).filter(k=>dlc||!MIS[k][5]);
+  for(let i=ids.length-1;i>0;i--){const j=rand()*(i+1)|0;[ids[i],ids[j]]=[ids[j],ids[i]]}
+  const n=keepCount(),hard=perPlayer()<30?.7:perPlayer()>=70?1.2:1;
+  // oczekiwany zysk: szansa * premia - ryzyko * kara
+  const ev=k=>{const e=Math.min(.95,MIS[k][6]*hard);return e*MIS[k][2]-(1-e)*penalty(k)};
+  players.forEach((p,i)=>{
+    p.offer=ids.slice(i*(n+1),(i+1)*(n+1));
+    p.mis=!p.bot?[]:p.lvl==1?p.offer.slice(0,n):[...p.offer].sort((a,b)=>ev(b)-ev(a)).slice(0,n);
+  });
+}
+const card=(k,extra='',cls='')=>{const[name,text,pts,,art]=MIS[k];return`<button class="card ${cls}" data-k="${k}"><svg viewBox="0 0 60 60">${ART[art]}</svg><b>${name}</b><span>${text.replace('{n}',need(k))}</span><em>+${pts} pkt / -${penalty(k)} pkt ${extra}</em></button>`};
+// wybór misji po kolei przez każdego człowieka
+function pickNext(){
+  $('pX').hidden=true;delete $('pick').dataset.view;$('pGo').onpointerdown=$('pGo').onpointerup=$('pGo').onpointerleave=null;
+  const i=misOn&&!over?(corr?(players[corr.me].mis.length?-1:corr.me):players.findIndex(p=>!p.bot&&!p.mis.length)):-1;
+  if(i<0){$('pick').close();return}
+  const p=players[i],sel=new Set(),many=!corr&&players.filter(q=>!q.bot).length>1;
+  const show=()=>{
+    $('pTitle').innerHTML=`<span style="color:${COL[i]}">${FN[i]}</span>: wybierz misje: ${keepCount()}`;
+    $('cards').innerHTML=p.offer.map(k=>card(k,'',sel.has(k)?'sel':'')).join('');
+    $('pGo').textContent=`Zatwierdź (${sel.size}/${keepCount()})`;$('pGo').disabled=sel.size!=keepCount();
+    $('cards').onclick=e=>{const b=e.target.closest('.card');if(!b)return;const k=+b.dataset.k;sel.has(k)?sel.delete(k):sel.size<keepCount()&&sel.add(k);show()};
+    $('pGo').onclick=()=>{p.mis=[...sel];$('cards').innerHTML='';ui();pickNext()};
+  };
+  if(many){$('pTitle').textContent=`Podaj telefon: ${FN[i]}`;$('cards').innerHTML='<p>Pozostali nie patrzą.</p>';$('pGo').textContent='Pokaż moje misje';$('pGo').disabled=false;$('pGo').onclick=show}else show();
+  if(!$('pick').open)$('pick').showModal();
+}
+// podgląd w trakcie gry: karty widać tylko, gdy trzymasz przycisk
+function myMissions(){
+  const i=corr?corr.me:players[turn].bot?players.findIndex(p=>!p.bot):turn,p=players[i];if(!p)return;
+  const live={...p.mp,...fieldStats(i)};
+  const hide=()=>$('cards').innerHTML='<p>Misje są ukryte.</p>';
+  $('pTitle').innerHTML=`Misje: <span style="color:${COL[i]}">${FN[i]}</span>`;hide();$('cards').onclick=null;
+  $('pGo').textContent='👁 Trzymaj, aby zobaczyć';$('pGo').disabled=false;
+  $('pGo').onclick=null;
+  $('pGo').onpointerdown=()=>$('cards').innerHTML=p.mis.map(k=>card(k,`· postęp ${Math.min(need(k),+MIS[k][7](live,p))}/${need(k)}`)).join('');
+  $('pGo').onpointerup=$('pGo').onpointerleave=hide;
+  $('pick').dataset.view=1;$('pick').showModal();
+}
+function rotate(t){t.e=t.e[3]+t.e.slice(0,3)}
+function feats(t){
+  const e=t.e,F=[],idx=c=>[0,1,2,3].filter(i=>e[i]==c),r=idx('r'),s=idx('s');
+  const add=(k,p,x)=>F.push({k,p,m:null,...x});
+  if(r.length==2)add('r',r);else r.forEach(d=>add('r',[d]));
+  const join=t.f.includes('j');
+  (join?(s.length?[s]:[]):s.map(d=>[d])).forEach(p=>add('s',p,{core:t.f.includes('c')}));
+  // pola próżni: 8 półkrawędzi dzielonych przez szlaki i stacje przelotowe
+  const sep=new Set(r.length>1?r:[]);
+  if(join&&s.length==2&&s[1]-s[0]==2)s.forEach(d=>sep.add(d));
+  const id=[0,1,2,3,4,5,6,7];
+  for(let k=0;k<8;k++){
+    if(k%2==0&&sep.has(k/2))continue;
+    const a=id[k],b=id[(k+1)%8];id.forEach((v,i)=>{if(v==b)id[i]=a});
+  }
+  const groups={};
+  for(let p=0;p<8;p++)if(e[p>>1]!='s')(groups[id[p]]??=[]).push(p);
+  const st=F.map((f,i)=>f.k=='s'?i:-1).filter(i=>i>=0);
+  Object.values(groups).forEach(p=>add('f',p,{adj:st.filter(i=>F[i].p.some(d=>p.includes((2*d+7)%8)||p.includes((2*d+2)%8)))}));
+  if(t.f.includes('m'))add('m',[]);
+  const main=F.find(f=>f.k=='s');if(main&&t.res)main.res=t.res;
+  t.F=F;return t;
+}
+const at=(x,y)=>board.get(x+','+y);
+function mismatch(x,y,t){
+  if(at(x,y))return'pole jest zajęte';
+  if(zone(x,y)=='h')return'czarna dziura blokuje to pole';
+  let near=0;
+  for(let d=0;d<4;d++){
+    const n=at(x+D[d][0],y+D[d][1]);if(!n)continue;near++;
+    const o=n.e[(d+2)%4];
+    if(o!=t.e[d])return`${DN[d]}: Twój kafelek ma „${NAME[t.e[d]]}”, sąsiad „${NAME[o]}”`;
+  }
+  return near?'':'brak sąsiedniego kafelka';
+}
+function spots(){
+  const out=new Map();
+  for(const t of board.values())D.forEach(([dx,dy])=>{
+    const x=t.x+dx,y=t.y+dy;if(at(x,y))return;
+    const c={...cur};let now=!mismatch(x,y,c),any=now;
+    for(let i=0;i<3;i++){rotate(c);any=any||!mismatch(x,y,c)}
+    if(any)out.set(x+','+y,{x,y,now});
+  });
+  return[...out.values()];
+}
+// przejście po całej połączonej sieci danego elementu
+function comp(t,i){
+  const k=t.F[i].k,q=[[t,i]],seen=new Set(),C={items:[],tiles:new Set(),open:false,m:[],core:0,key:''};
+  while(q.length){
+    const[t,i]=q.pop(),id=t.x+','+t.y+':'+i;if(seen.has(id))continue;seen.add(id);
+    const f=t.F[i];C.items.push([t,f]);C.tiles.add(t);
+    if(f.m!==null)C.m.push(f);if(f.core)C.core++;
+    for(const p of f.p){
+      const d=k=='f'?p>>1:p,n=at(t.x+D[d][0],t.y+D[d][1]);
+      if(!n){C.open=true;continue}
+      const want=k=='f'?((d+2)%4)*2+1-p%2:(d+2)%4;
+      const j=n.F.findIndex(h=>h.k==k&&h.p.includes(want));
+      if(j>=0)q.push([n,j]);
+    }
+  }
+  C.key=[...seen].sort()[0];return C;
+}
+const around=t=>{let n=0;for(let x=-1;x<2;x++)for(let y=-1;y<2;y++)if((x||y)&&(at(t.x+x,t.y+y)||zone(t.x+x,t.y+y)=='h'))n++;return n};
+// retro SF: wszystko syntezowane w Web Audio
+let ac,echo,step=0,next=0;
+const audio={mus:true,snd:true,mv:100,sv:100};
+try{Object.assign(audio,JSON.parse(localStorage.getItem('gwiezdny-audio')))}catch(e){}
+let out;
+const MUSIC=2.4,played={};
+function tone(f,t,len,type,vol,slide,wet){
+  const o=ac.createOscillator(),v=ac.createGain();
+  o.type=type;o.frequency.setValueAtTime(f,t);if(slide)o.frequency.exponentialRampToValueAtTime(slide,t+len);
+  v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(vol,t+.01);v.gain.exponentialRampToValueAtTime(.001,t+len);
+  o.connect(v);v.connect(out);if(wet)v.connect(echo);o.start(t);o.stop(t+len);
+}
+const hz=n=>440*2**((n-69)/12);
+// utwory: nazwa, czas kroku, akordy, arpeggio i jego fala, co ile kroków bas i jego fala, melodia i jej fala
+const TRACKS=[
+ {n:'Mgławica',d:.21,c:[[57,60,64],[53,57,60],[48,52,55],[55,59,62]],p:[0,1,2,1],a:'square',b:8,bw:'triangle',lw:'sine',
+  l:[76,0,0,74,72,0,69,0,72,0,0,0,69,0,0,0,67,0,72,0,76,0,0,0,74,0,71,0,67,0,0,0]},
+ {n:'Skok nadprzestrzenny',d:.14,c:[[52,55,59],[48,52,55],[50,54,57],[47,50,54]],p:[0,2,1,2],a:'square',b:4,bw:'sawtooth',lw:'square',
+  l:[76,0,79,0,83,0,81,79,76,0,0,0,74,0,76,0,78,0,81,0,78,0,74,0,71,0,74,0,76,0,0,0]},
+ {n:'Stacja orbitalna',d:.28,c:[[50,53,57],[46,50,53],[43,46,50],[45,49,52]],p:[0,1,2,1,2,1],a:'triangle',b:16,bw:'triangle',lw:'sine',
+  l:[74,0,0,0,77,0,76,0,74,0,0,0,70,0,0,0,67,0,70,0,74,0,0,0,73,0,0,0,69,0,0,0]},
+ {n:'Pas asteroid',d:.17,c:[[48,51,55],[44,48,51],[51,55,58],[46,50,53]],p:[0,0,2,1,0,2],a:'sawtooth',b:6,bw:'square',lw:'triangle',
+  l:[72,72,0,75,0,0,79,0,75,0,72,0,68,0,0,0,70,70,0,75,0,0,79,0,77,0,74,0,70,0,0,0]},
+ {n:'Cisza próżni',d:.34,c:[[53,57,64],[52,55,62],[50,53,60],[52,55,59]],p:[0,2,1],a:'sine',b:16,bw:'sine',lw:'triangle',
+  l:[81,0,0,0,0,0,76,0,0,0,0,0,79,0,0,0,0,0,74,0,0,0,0,0,76,0,0,0,0,0,0,0]}];
+let track=Math.random()*TRACKS.length|0;
+function skip(){track=(track+1)%TRACKS.length;step=0;trackName()}
+const trackName=()=>{$('next').textContent='⏭ Utwór: '+TRACKS[track].n};
+const mtone=(f,t,len,type,vol,slide,wet)=>tone(f,t,len,type,Math.max(.0001,vol*MUSIC*audio.mv/100),slide,wet);
+function music(){
+  while(next<ac.currentTime+.3){
+    const T=TRACKS[track],c=T.c[(step>>4)%4],i=step%16;
+    if(audio.mus){
+      if(i%T.b==0)mtone(hz(c[0]-12),next,T.d*T.b*.9,T.bw,T.bw=='triangle'||T.bw=='sine'?.09:.025);
+      mtone(hz(c[T.p[i%T.p.length]]+(i>7?12:0)),next,T.d*.85,T.a,T.a=='sine'||T.a=='triangle'?.04:.011,0,true);
+      const m=T.l[(step>>1)%32];
+      if(step>=64&&step%2==0&&m)mtone(hz(m),next,T.d*3.3,T.lw,T.lw=='square'?.014:.045,0,true);
+    }
+    next+=T.d;
+    if(++step==192)skip(); // po ok. 30–60 s kolejny utwór
+  }
+}
+function unlock(){
+  if(typeof AudioContext=='undefined')return;
+  if(!ac){
+    ac=new AudioContext();
+    out=ac.createDynamicsCompressor();out.threshold.value=-16;out.ratio.value=8;out.connect(ac.destination);echo=ac.createDelay();echo.delayTime.value=.315;
+    const fb=ac.createGain();fb.gain.value=.35;echo.connect(fb);fb.connect(echo);fb.connect(out);
+    next=ac.currentTime+.1;setInterval(()=>{if(ac.state=='running'){next=Math.max(next,ac.currentTime);music()}},80);
+  }
+  if(ac.state=='suspended'&&!document.hidden)ac.resume();
+}
+const SFX={rot:[[520,0,.07,'square',780]],put:[[180,0,.18,'triangle',70],[660,.05,.12,'square']],unit:[[300,0,.22,'sawtooth',1200]],
+  score:[[660,0,.1,'square'],[880,.09,.1,'square'],[1320,.18,.25,'square']],err:[[160,0,.25,'sawtooth',90]],
+  win:[[523,0,.2,'square'],[659,.18,.2,'square'],[784,.36,.2,'square'],[1047,.54,.9,'square']]};
+function sfx(n){
+  if(replaying)return;
+  // ten sam efekt nie nakłada się na siebie (na koniec gry punktacji jest wiele naraz)
+  if(!ac||!audio.snd||ac.currentTime-(played[n]??-1)<.4)return;
+  played[n]=ac.currentTime;
+  SFX[n].forEach(([f,d,l,type,slide])=>tone(f,ac.currentTime+d,l,type,Math.max(.0001,audio.sv/100)*{rot:.025,put:.045,unit:.022,score:.026,err:.03,win:.022}[n],slide,n!='win'));
+}
+function labels(){
+  for(const[id,k,n]of[['mus','mus','Muzyka'],['musT','mus','Muzyka'],['snd','snd','Dźwięki'],['sndT','snd','Dźwięki']]){
+    const b=$(id);b.textContent=(k=='mus'?'🎵 ':'🔊 ')+n+': '+(audio[k]?'wł.':'wył.');
+    b.onclick=()=>{audio[k]=!audio[k];try{localStorage.setItem('gwiezdny-audio',JSON.stringify(audio))}catch(e){}unlock();labels()};
+  }
+}
+labels();trackName();
+for(const k of['mv','sv']){
+  const el=$(k),show=()=>$(k+'Out').textContent=audio[k]+'%';
+  el.value=audio[k];show();
+  el.oninput=()=>{audio[k]=+el.value;show();try{localStorage.setItem('gwiezdny-audio',JSON.stringify(audio))}catch(e){}};
+}
+$('sv').onchange=()=>{unlock();sfx('put')};$('next').onclick=()=>{unlock();skip()};
+addEventListener('pointerdown',unlock);addEventListener('keydown',unlock);
+addEventListener('visibilitychange',()=>{if(ac)document.hidden?ac.suspend():ac.resume()});
+const ICON={r:'🚀',s:'🛠️',f:'⛏️',m:'🔭'};
+function log(s,icon='ℹ️',who=null){
+  if(replaying)return;
+  $('last').innerHTML=icon+' '+s;
+  FN.forEach((n,i)=>s=s.replaceAll(n,`<b style="color:${COL[i]}">${n}</b>`));
+  $('log').insertAdjacentHTML('afterbegin',`<div style="border-left:4px solid ${who===null?'#8899bb':COL[who]};padding-left:8px;margin:3px 0">${icon} ${s}</div>`);
+}
+function award(ms,pts,what,back){
+  if(!ms.length)return;
+  const cnt=players.map((_,i)=>ms.filter(f=>f.m==i).length),max=Math.max(...cnt);
+  const win=cnt.flatMap((c,i)=>c==max?[i]:[]);
+  sfx('score');win.forEach(i=>{const q=players[i];q.s+=pts;q.st[ms[0].k]+=pts;q.st.best=Math.max(q.st.best,pts)});
+  log(`${what}: +${pts} pkt dla: ${win.map(i=>FN[i]).join(', ')}`,ICON[ms[0].k],win[0]);
+  if(back)ms.forEach(f=>{players[f.m].u++;f.m=null});
+}
+function score(end){
+  for(const t of board.values())t.F.forEach((f,i)=>{
+    if(f.m===null||f.k=='f')return;
+    if(f.k=='m'){const n=around(t);if(n==8||end)if(n==8)reached([f],{k:'m',tiles:[t]});award([f],zpts([t],n<8,'m',1+n),'Baza badawcza',true);return}
+    const C=comp(t,i);if(C.open&&!end)return;
+    const n=C.tiles.size,s=f.k=='s';
+    if(!C.open)reached(C.m,objInfo(C,f.k));
+    award(C.m,zpts(C.tiles,C.open,f.k,s?(C.open?n+C.core:2*n+2*C.core):n),(C.open?'Niedokończony ':'Ukończony ')+(s?'kompleks stacji':'szlak'),true);
+  });
+}
+function scoreFields(){
+  for(const t of board.values())t.F.forEach((f,i)=>{
+    if(f.k!='f'||f.m===null)return;
+    const C=comp(t,i),done=new Set();
+    C.items.forEach(([u,h])=>h.adj.forEach(j=>{const S=comp(u,j);if(!S.open)done.add(S.key)}));
+    award(C.m,3*done.size,`Pole próżni (ukończone stacje: ${done.size})`,true);
+  });
+}
+function draw1(){
+  while(deck.length){
+    cur=deck.pop();
+    if(spots().length){phase='tile';return}
+    log('Sektor bez legalnego miejsca został odrzucony.','🗑️');
+  }
+  cur=null;over=true;phase='end';score(true);snap();scoreFields();bonus();scoreMissions();
+  const max=Math.max(...players.map(p=>p.s)),w=players.flatMap((p,i)=>p.s==max?[FN[i]]:[]);
+  log(`<b>Koniec gry. Zwycięstwo: ${w.join(' i ')} (${max} pkt)</b>`,'🏆',players.findIndex(p=>p.s==max));showEnd();
+}
+const blank=()=>({r:0,s:0,f:0,m:0,sent:0,tiles:0,best:0});
+function showEnd(){
+  const rank=players.map((p,i)=>i).sort((a,b)=>players[b].s-players[a].s),max=players[rank[0]].s;
+  const w=rank.filter(i=>players[i].s==max),long={r:0,s:0},seen=new Set();
+  for(const t of board.values())t.F.forEach((f,i)=>{
+    if(!long.hasOwnProperty(f.k)||seen.has(f))return;
+    const C=comp(t,i);C.items.forEach(x=>seen.add(x[1]));long[f.k]=Math.max(long[f.k],C.tiles.size);
+  });
+  $('winner').innerHTML=(w.length>1?'🤝 Remis: ':'🏆 Wygrywa ')+w.map(i=>`<span style="color:${COL[i]}">${FN[i]}</span>`).join(' i ');
+  const row=(n,f)=>`<tr><td>${n}</td>${rank.map(i=>`<td>${f(players[i])}</td>`).join('')}</tr>`;
+  $('stats').innerHTML=rank.map(i=>`<div>${FN[i]}: <b>${players[i].s} pkt</b></div><div class="bar" style="background:${COL[i]};width:${max>0?Math.max(0,players[i].s/max*100):0}%;min-width:4px"></div>`).join('')
+  +`<table><tr><th></th>${rank.map(i=>`<th style="color:${COL[i]}">${FN[i].slice(0,5)}.</th>`).join('')}</tr>`
+  +[['Punkty: szlaki','r'],['Punkty: stacje','s'],['Punkty: bazy','m'],['Punkty: próżnia','f'],['Położone sektory','tiles'],['Wysłane jednostki','sent'],['Najlepsza akcja','best']].map(([n,k])=>row(n,p=>p.st[k])).join('')
+  +(dlc?Object.keys(RES).map(k=>row(RES[k][2]+' (szt.)',p=>p.res[k])).join('')+row('Premia za surowce',p=>p.st.b||0):'')
+  +(misOn?row('Misje',p=>{const v=(p.st.mis||0)-(p.st.pen||0);return v>0?'+'+v:v}):'')
+  +`</table>`+(misOn?rank.map(i=>`<p><b style="color:${COL[i]}">${FN[i]}</b>: ${players[i].mis.map(k=>`${MIS[k][7](players[i].mp,players[i])>=need(k)?'✅ +'+MIS[k][2]:'✖ -'+penalty(k)} ${MIS[k][0]}`).join(', ')}</p>`).join(''):'')+`<p>Najdłuższy szlak: <b>${long.r}</b> sektorów<br>Największa stacja: <b>${long.s}</b> sektorów<br>Odkryta mapa: <b>${board.size}</b> sektorów</p>`;
+  $('anaBtn').disabled=!hist.length||hist.length!=board.size-1;
+  $('eSend').hidden=!corr;
+  if(!$('end').open){$('end').showModal();sfx('win')}
+}
+function newGame(){
+  board=new Map();deck=[];over=false;turn=0;last=null;$('log').innerHTML='';
+  prepareCode();size=+$('size').value;learn=!!$('learn').checked;hint=null;
+  const mix=a=>{for(let i=a.length-1;i>0;i--){const j=rand()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+  const base=DECK.split(' ').flatMap(s=>{const[,e,f,n]=s.match(/^(.{4})([jmc]*)(\d+)$/);return Array.from({length:+n},()=>({e,f}))});
+  // pełne zestawy + losowa część kolejnego, żeby zachować proporcje
+  while(deck.length<size)deck.push(...mix(base.map(t=>({...t}))).slice(0,size-deck.length));
+  mix(deck);
+  dlc=!!$('dlc').checked;Z={};
+  if(dlc){genZones();deck.forEach(t=>{if(t.e.includes('s')&&rand()<.4)t.res='dka'[rand()*3|0]})}
+  players=[0,1,2,3].map(c=>({c,v:$('s'+c).value})).filter(o=>o.v!='off').map(o=>({s:0,u:UNITS[size],c:o.c,bot:o.v!='h',lvl:o.v=='h'?0:+o.v,st:blank(),res:{d:0,k:0,a:0},mp:mpNew(),mis:[],offer:[]}));
+  misOn=!!$('mis').checked;if(misOn)deal();
+  factions();mark=null;$('last').textContent='';hist=[];pend=null;hl=null;$('info').hidden=true;clearTimeout(timer);
+  board.set('0,0',feats({e:'srvr',f:'',x:0,y:0}));
+  cam={x:50,y:50,z:1};draw1();ui();
+}
+function place(x,y){
+  if(phase!='tile')return;
+  const why=mismatch(x,y,cur);
+  if(why){sfx('err');log('Nie pasuje: '+why+'.','⚠️',turn);return}
+  sfx('put');log(`${FN[turn]} dokłada sektor na ${pos(x,y)}.`,'🪐',turn);players[turn].st.tiles++;last=feats({...cur,x,y});board.set(x+','+y,last);cur=null;phase='unit';
+  if(!options().length)endTurn();else ui();
+}
+function options(){
+  if(!players[turn].u)return[];
+  return last.F.map((f,i)=>i).filter(i=>last.F[i].k=='m'||!comp(last,i).m.length);
+}
+function send(i){last.F[i].m=turn;players[turn].u--;players[turn].st.sent++;sfx('unit');if(!players[turn].bot)log(`${FN[turn]} wysyła: ${UNIT[last.F[i].k]}.`,ICON[last.F[i].k],turn);endTurn()}
+function record(){
+  const i=last.F.findIndex(f=>f.m!==null);
+  hist.push({p:turn,x:last.x,y:last.y,e:last.e,f:last.f,res:last.res,i:i<0?null:i});
+}
+function endTurn(){record();if(learn&&!isBot())review();if(dlc)collect();score(false);turn=(turn+1)%players.length;last=null;draw1();ui()}
+function anchor(f){
+  if(f.k=='m')return[50,50];
+  if(f.k=='f'){
+    const k=f.p.find(p=>p%2&&f.p.includes((p+1)%8));
+    const a=k!==undefined?E[((k+1)/2)%4]:P[f.p[0]];
+    return[a[0]*.72+14,a[1]*.72+14];
+  }
+  const a=[0,1].map(c=>f.p.reduce((s,d)=>s+M[d][c],0)/f.p.length);
+  const w=f.p.length==1?.7:f.k=='r'?.5:1;
+  return a.map(v=>v*w+50*(1-w));
+}
+function circle(c,x,y,r,fill){c.beginPath();c.arc(x,y,r,0,7);c.fillStyle=fill;c.fill()}
+function stationPath(c,f){
+    c.beginPath();c.moveTo(0,0);
+    for(let i=0;i<4;i++){
+      const b=E[(i+1)%4];
+      if(f.p.includes(i))c.lineTo(...b);
+      else c.quadraticCurveTo(M[i][0]*(f.p.length>1?.2:0)+50*(f.p.length>1?.8:1),M[i][1]*(f.p.length>1?.2:0)+50*(f.p.length>1?.8:1),...b);
+    }
+    if(f.p.length==1){
+      const d=f.p[0];c.beginPath();c.moveTo(...E[d]);c.lineTo(...E[(d+1)%4]);c.quadraticCurveTo(50,50,...E[d]);
+    }
+}
+function paint(c,t){
+  c.fillStyle='#101a3d';c.fillRect(0,0,100,100);
+  for(let i=1;i<15;i++)circle(c,(i*37+t.e.charCodeAt(i%4))%100,(i*61)%100,i%5?.7:2.6,i%5?'#cfe0ff':'#6b6378');
+  for(const f of t.F){
+    if(f.k=='r'){
+      c.beginPath();c.moveTo(...M[f.p[0]]);
+      if(f.p.length==2)c.quadraticCurveTo(50,50,...M[f.p[1]]);else c.lineTo(50,50);
+      c.strokeStyle='#38e1ff55';c.lineWidth=14;c.stroke();
+      c.strokeStyle='#aef6ff';c.lineWidth=3;c.setLineDash([8,5]);c.stroke();c.setLineDash([]);
+    }
+  }
+  const roads=t.F.filter(f=>f.k=='r').length;
+  if(roads&&t.e.split('r').length!=3){circle(c,50,50,11,'#38e1ff');circle(c,50,50,6,'#101a3d')}
+  for(const f of t.F.filter(f=>f.k=='s')){
+    stationPath(c,f);
+    c.fillStyle='#8a6fd1';c.fill();c.strokeStyle='#e3d4ff';c.lineWidth=2;c.stroke();
+    const[x,y]=anchor(f);c.fillStyle='#3a2a6e';c.fillRect(x-6,y-6,12,12);
+    if(f.core){circle(c,x+(x<50?12:-12),y,7,'#ffb02e');circle(c,x+(x<50?12:-12),y,3,'#fff')}
+  }
+  if(t.f.includes('m')){
+    circle(c,50,50,21,'#d9e4f5');circle(c,50,50,14,'#53679b');circle(c,50,50,5,'#ff9f43');
+    c.fillStyle='#d9e4f5';c.fillRect(48,17,4,18);circle(c,50,17,4,'#38e1ff');
+  }
+  const st=t.res&&t.F.find(f=>f.k=='s');
+  if(st){const[x,y]=anchor(st),yy=y+(y<50?18:-18),[ch,col]=RES[t.res];circle(c,x,yy,10,col);c.fillStyle='#000';c.font='bold 13px sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(ch,x,yy)}
+  c.strokeStyle='#38e1ff44';c.lineWidth=1;c.strokeRect(0,0,100,100);
+}
+function meeple(x,y,col,label){
+  circle(g,x,y,11,col);g.strokeStyle='#000';g.lineWidth=2;g.stroke();
+  g.fillStyle='#000';g.font='bold 13px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(label,x,y);
+}
+function render(){
+  const r=cv.getBoundingClientRect(),q=devicePixelRatio,z=cam.z;
+  cv.width=r.width*q;cv.height=r.height*q;g.setTransform(q,0,0,q,0,0);
+  for(let i=0;i<90;i++)circle(g,(i*197)%r.width,(i*331)%r.height,i%7?.7:1.5,'#ffffff77');
+  g.translate(r.width/2-cam.x*z,r.height/2-cam.y*z);g.scale(z,z);
+  $('legend').hidden=!dlc;if(dlc)drawZones();
+  for(const t of board.values()){
+    g.save();g.translate(t.x*100,t.y*100);paint(g,t);zoneMark(t);g.translate(-t.x*100,-t.y*100);if(!(phase=='unit'&&t==last))tag(t.x*100,t.y*100,'#9fb4dd');g.translate(t.x*100,t.y*100);
+    for(const f of t.F)if(f.m!==null)meeple(...anchor(f),COL[f.m],{r:'P',s:'I',f:'G',m:'N'}[f.k]);
+    g.restore();
+  }
+  if(mark){g.strokeStyle=COL[mark.by];g.lineWidth=5;g.strokeRect(mark.x*100+2,mark.y*100+2,96,96)}
+  if(hint&&($('coach').open||anal)){g.strokeStyle='#ffd23f';g.lineWidth=7;g.setLineDash([12,8]);g.strokeRect(hint.x*100+3,hint.y*100+3,94,94);g.setLineDash([])}
+  if(phase=='tile'&&!isBot())for(const s of spots()){
+    g.fillStyle=s.now?'#5dff8f33':'#ffffff0d';g.strokeStyle=s.now?'#5dff8f':'#8899bb';g.lineWidth=3;
+    g.setLineDash(s.now?[]:[8,8]);g.fillRect(s.x*100+4,s.y*100+4,92,92);g.strokeRect(s.x*100+4,s.y*100+4,92,92);g.setLineDash([]);tag(s.x*100,s.y*100,'#d8e6ff');
+  }
+  if(pend&&phase=='tile'&&cur){
+    g.save();g.translate(pend.x*100,pend.y*100);g.globalAlpha=.8;paint(g,feats({...cur}));g.globalAlpha=1;
+    g.strokeStyle=mismatch(pend.x,pend.y,cur)?'#ff4d4d':'#fff';g.lineWidth=5;g.strokeRect(0,0,100,100);g.restore();
+  }
+  if(hl){g.fillStyle='#ffd23f88';for(const[x,y]of hl.cells)g.fillRect(x-2.5,y-2.5,5,5)}
+  if(phase=='unit'){
+    g.strokeStyle=COL[turn];g.lineWidth=4;g.strokeRect(last.x*100,last.y*100,100,100);
+    options().forEach((i,n)=>{const[x,y]=anchor(last.F[i]);meeple(last.x*100+x,last.y*100+y,'#fff',{r:'P',s:'I',f:'G',m:'N'}[last.F[i].k])});
+  }
+}
+const isBot=()=>!over&&(players[turn].bot||!!corr&&turn!=corr.me);
+// ocena: co dany ruch daje mnie, a co rywalom
+function evaluate(t){
+  const u=players[turn].u,hard=players[turn].lvl==3,
+    cost=hard&&deck.length<u*players.length*1.5?0:u>3?1.5:u>1?3:6,seen=new Set(),lvl=players[turn].lvl||2;
+  if(lvl==1){ // łatwy: ruch prawie losowy
+    const free=t.F.map((f,i)=>i).filter(i=>t.F[i].k=='m'||!comp(t,i).m.length);
+    return{v:Math.random(),i:u&&free.length&&Math.random()<.4?free[Math.random()*free.length|0]:null,t};
+  }
+  let base=loot(t).length*3+want(turn,null,loot(t)),best=0,pick=null;
+  t.F.forEach((f,i)=>{
+    if(f.k=='m'){const v=2+around(t)*.8-cost+(zone(t.x,t.y)=='n'?1:zone(t.x,t.y)=='a'?-1:0);if(u&&v>best){best=v;pick=i}return}
+    const C=comp(t,i);
+    if(f.k=='f'){
+      if(!u||C.m.length)return;
+      const goal=misOn?want(turn,{k:'f',st:new Set(C.items.flatMap(([a,h])=>h.adj.map(j=>comp(a,j)).filter(S=>!S.open).map(S=>S.key))).size}):0;
+      const done=new Set();
+      let soon=0; // trudny liczy też stacje, które mogą się jeszcze domknąć
+      C.items.forEach(([a,h])=>h.adj.forEach(j=>{const S=comp(a,j);if(!S.open)done.add(S.key);else if(hard)soon++}));
+      const v=done.size*2.5+Math.min(soon,3)*.6+goal-cost-1;if(v>best){best=v;pick=i}return;
+    }
+    if(seen.has(C.key))return;seen.add(C.key);
+    const n=C.tiles.size,raw=f.k=='s'?(C.open?n+C.core:2*(n+C.core)):n,
+      val=C.open?raw*(zpts(C.tiles,true,f.k,1)?1:.6):zpts(C.tiles,false,f.k,raw);
+    if(C.m.length){
+      const cnt=players.map((_,p)=>C.m.filter(h=>h.m==p).length),mine=cnt[turn]==Math.max(...cnt);
+      base+=C.open?(mine?1.2:-.8):(mine?val+2:-val);
+    }else if(u){
+      const v=(C.open?val*.7+(f.k=='s'?1:0):val+1)-(C.open?cost:0)+want(turn,objInfo(C,f.k))*(C.open?.5:1);
+      if(v>best){best=v;pick=i}
+    }
+  });
+  for(let x=-1;x<2;x++)for(let y=-1;y<2;y++){
+    const n=at(t.x+x,t.y+y);
+    n?.F.forEach(f=>{if(f.k=='m'&&f.m!==null)base+=(f.m==turn?1:-.7)*(around(n)==8?4:1)});
+  }
+  return{v:base+best+Math.random()*.3,i:pick,t};
+}
+// trudny: przewidywany bilans punktów całej planszy po ruchu
+let odds=new Map();
+function chance(C){
+  const cells=new Set();
+  C.items.forEach(([a,f])=>f.p.forEach(d=>{const x=a.x+D[d][0],y=a.y+D[d][1];if(!at(x,y))cells.add(x+','+y)}));
+  let p=1;
+  for(const c of cells){
+    const[x,y]=c.split(',').map(Number);if(zone(x,y)=='h')return 0;
+    const need=D.map(([dx,dy],d)=>at(x+dx,y+dy)?.e[(d+2)%4]||'-'),k=need.join('');
+    let q=odds.get(k);
+    if(q===undefined){
+      let fit=0;
+      for(const{e}of deck)if([0,1,2,3].some(r=>need.every((v,d)=>v=='-'||v==e[(d+r)%4])))fit++;
+      q=deck.length?1-(1-fit/deck.length)**Math.ceil(deck.length/players.length):0;
+      odds.set(k,q);
+    }
+    p*=q;
+  }
+  return p;
+}
+function project(info){
+  const net=players.map(p=>p.s),free=players.map(p=>p.u),seen=new Set(),phase=Math.min(1,deck.length/(players.length*12));
+  const give=(ms,val,p,o)=>{
+    const cnt=players.map((_,i)=>ms.filter(f=>f.m==i).length),max=Math.max(...cnt);
+    cnt.forEach((c,i)=>{if(c==max)net[i]+=val});
+    if(misOn&&cnt[turn]&&cnt[turn]==max){const v=(o.k=='f'?1:p)*want(turn,o);net[turn]+=v;if(info)info.x=(info.x||0)+v}
+    if(info){const k=ms[0].k+(cnt[turn]==max?'+':'-');info[k]=(info[k]||0)+(cnt[turn]==max?val:-val)}
+    ms.forEach(f=>{if(p==1)free[f.m]++;else net[f.m]+=p*2*phase});
+  };
+  for(const t of board.values())t.F.forEach((f,i)=>{
+    if(f.m===null||seen.has(f))return;
+    if(f.k=='m'){const n=around(t),p=n==8?1:(n/8)**1.5*phase;give([f],p*zpts([t],false,'m',9)+(1-p)*zpts([t],true,'m',1+n),p,{k:'m',tiles:[t]});return}
+    const C=comp(t,i);C.items.forEach(x=>seen.add(x[1]));
+    if(f.k=='f'){
+      const done=new Map();
+      C.items.forEach(([a,h])=>h.adj.forEach(j=>{const S=comp(a,j);done.set(S.key,S.open?chance(S)*.2:1)}));
+      give(C.m,3*[...done.values()].reduce((a,b)=>a+b,0),0,{k:'f',st:Math.floor([...done.values()].filter(v=>v==1).length)});return;
+    }
+    const n=C.tiles.size,st=f.k=='s',low=n+(st?C.core:0),full=st?2*low:n,p=C.open?chance(C):1;
+    give(C.m,p*zpts(C.tiles,false,f.k,full)+(1-p)*zpts(C.tiles,true,f.k,low),p,objInfo(C,f.k));
+  });
+  // wolne jednostki też mają wartość, malejącą pod koniec gry
+  const reserve=u=>{let v=0;for(let k=0;k<u;k++)v+=(k<1?8:k<3?5:k<5?3:1)*phase;return v};
+  if(info)info.res=reserve(free[turn]);
+  const total=net.map((v,i)=>v+reserve(free[i]));
+  return total[turn]-Math.max(...total.filter((_,i)=>i!=turn));
+}
+function think(list,mix=.3){
+  let top=null;odds=new Map();think.all=[];
+  for(const m of list){
+    const t=m.t,k=t.x+','+t.y;board.set(k,t);
+    const opts=[null];
+    if(players[turn].u)t.F.forEach((f,i)=>{if(f.k=='m'||!comp(t,i).m.length)opts.push(i)});
+    for(const i of opts){
+      if(i!==null){t.F[i].m=turn;players[turn].u--}
+      const v=project();
+      if(i!==null){t.F[i].m=null;players[turn].u++}
+      const x=v+mix*m.v+loot(t).length*3+want(turn,null,loot(t));think.all.push({t,i,w:x});if(!top||x>top.w)top={t,i,w:x};
+    }
+    board.delete(k);
+  }
+  return top;
+}
+// ---- tryb nauki ----
+let learn=false,hint=null;
+const WHAT={r:'szlaki',s:'stacje',f:'pola próżni',m:'bazy'},num=v=>v.toFixed(1).replace('.',',');
+// opis ruchu: co robi i jak wygląda plansza po nim
+function study(m){
+  const{t,i}=m,k=t.x+','+t.y,info={},me=turn;
+  board.set(k,t);
+  let text='Sam sektor, bez wysyłania jednostki.';
+  if(i!==null){
+    t.F[i].m=me;players[me].u--;
+    const f=t.F[i];
+    if(f.k=='m')text=`Naukowiec do bazy: ma już ${around(t)} z 8 sąsiadów, pełna daje 9 pkt.`;
+    else{
+      const C=comp(t,i);
+      if(f.k=='f'){const S=new Set();C.items.forEach(([a,h])=>h.adj.forEach(j=>S.add(comp(a,j).key)));text=`Górnik na próżnię: przy polu jest stacji: ${S.size}. Liczą się tylko ukończone, po 3 pkt, a górnik nie wraca.`}
+      else text=`${UNIT[f.k]}: sieć ma sektorów: ${C.tiles.size}. `+(C.open?`Szansa domknięcia ok. ${Math.min(95,Math.round(chance(C)*100))}%.`:'Domyka się od razu: punkty i jednostka wraca.');
+    }
+  }
+  const got=loot(t);if(got.length)text+=` Zamyka stację i zdobywa: ${got.map(r=>RES[r][2]).join(', ')}.`;
+  if(zone(t.x,t.y))text+=zone(t.x,t.y)=='n'?' Sektor leży w mgławicy.':' Sektor leży w anomalii (ryzyko i premia).';
+  project(info);
+  if(i!==null){t.F[i].m=null;players[me].u++}
+  board.delete(k);
+  return{text,info};
+}
+// czym ruch A jest lepszy od ruchu B, z punktu widzenia „ja”
+function diff(A,B,mine,theirs){
+  const d=[...new Set([...Object.keys(A),...Object.keys(B)])].map(k=>[k,(A[k]||0)-(B[k]||0)]).filter(x=>Math.abs(x[1])>=.7).sort((a,b)=>Math.abs(b[1])-Math.abs(a[1])).slice(0,3);
+  return d.map(([k,v])=>'<li>'+(v>0?'✅ ':'➖ ')+(k=='x'?`${v>0?'większe':'mniejsze'} szanse na tajne misje`:k=='res'?`${v>0?'więcej':'mniej'} wolnych jednostek w zapasie`
+    :`${WHAT[k[0]]}: ${(k[1]=='+')==(v>0)?'więcej':'mniej'} punktów dla ${k[1]=='+'?mine:theirs} (ok. ${num(Math.abs(v))})`)+'</li>').join('')||'<li>Różnice są minimalne.</li>';
+}
+function coach(title,html,m){
+  $('cTitle').textContent=title;$('cText').innerHTML=html;
+  const c=$('cPv').getContext('2d');c.setTransform(1.1,0,0,1.1,0,0);paint(c,m.t);
+  if(m.i!==null){const[x,y]=anchor(m.t.F[m.i]);circle(c,x,y,9,COL[turn])}
+  hint={x:m.t.x,y:m.t.y};$('coach').showModal();render();
+}
+// po ruchu człowieka: czy było coś wyraźnie lepszego?
+function review(){
+  const t=last,k=t.x+','+t.y,i=t.F.findIndex(f=>f.m!==null),keep=i<0?null:i;
+  if(keep!==null){t.F[keep].m=null;players[turn].u++}
+  board.delete(k);
+  const r=judge(t,keep);
+  board.set(k,t);
+  if(keep!==null){t.F[keep].m=turn;players[turn].u--}
+  if(!r.top){log('Dobry ruch!','👍',turn);return}
+  coach('💡 Był lepszy ruch',r.html('Twój ruch','Ciebie'),r.top);
+}
+function judge(t,keep){
+  if(misOn)snap();
+  cur={e:t.e,f:t.f,res:t.res};
+  const all=[];best(all);const top=think(all,0);
+  const mine=think.all.find(m=>m.t.x==t.x&&m.t.y==t.y&&m.t.e==t.e&&m.i===keep);
+  cur=null;
+  if(!mine||top.w-mine.w<1.5)return{gap:0};
+  const A=study(top),B=study(mine);
+  return{gap:top.w-mine.w,top,html:(label,who)=>`<p><b>Lepiej:</b> ${A.text} Miejsce: ${pos(top.t.x,top.t.y)} (złota ramka).</p><p><b>${label}:</b> ${B.text}</p><b>Co daje lepszy:</b><ul>${diff(A.info,B.info,who,'rywali')}</ul>`};
+}
+// ruch komputera: dlaczego ten, a nie następny w kolejce
+function explain(top){
+  const A=study(top);
+  // pierwsza z kolejnych opcji, która naprawdę coś zmienia
+  let B,alt;
+  for(const m of think.all.sort((a,b)=>b.w-a.w).slice(0,60)){const x=study(m);if(x.text!=A.text){B=x;alt=m;break}}
+  if(!B)return`<p>${A.text}</p><p>Pozostałe ruchy dają w praktyce to samo.</p>`;
+  return`<p>${A.text}</p><p><b>Inna opcja:</b> ${B.text}</p>`+(top.w-alt.w<.5?'<p>Obie są prawie równie dobre.</p>':`<b>Dlaczego wolę swoją:</b><ul>${diff(A.info,B.info,'mnie','przeciwników')}</ul>`);
+}
+// ---- analiza partii: odtwarzanie z zapisu ruchów ----
+let hist=[],replaying=false,anal=null,cache=[],step_=1,job=0;
+function rebuild(n){
+  replaying=true;
+  board=new Map([['0,0',feats({e:'srvr',f:'',x:0,y:0})]]);
+  players=anal.players.map(p=>({...p,s:0,u:UNITS[size],st:blank(),res:{d:0,k:0,a:0},mp:mpNew()}));
+  for(const m of hist.slice(0,n)){
+    turn=m.p;last=feats({e:m.e,f:m.f,res:m.res,x:m.x,y:m.y});board.set(m.x+','+m.y,last);
+    if(m.i!==null){last.F[m.i].m=turn;players[turn].u--}
+    if(dlc)collect();score(false);
+  }
+  if(n==hist.length){score(true);snap();scoreFields();bonus();scoreMissions()}
+  deck=hist.slice(n);replaying=false;
+}
+function verdict(k){
+  if(cache[k])return cache[k];
+  const m=hist[k];rebuild(k);turn=m.p;deck=hist.slice(k+1);
+  return cache[k]=judge(feats({e:m.e,f:m.f,res:m.res,x:m.x,y:m.y}),m.i);
+}
+function go(k){
+  step_=k=Math.max(1,Math.min(hist.length,k));
+  const m=hist[k-1],r=verdict(k-1);
+  rebuild(k);turn=m.p;last=null;mark={x:m.x,y:m.y,by:m.p};hint=r.top?{x:r.top.t.x,y:r.top.t.y}:null;
+  $('aHead').innerHTML=`Ruch ${k}/${hist.length}: <span style="color:${COL[m.p]}">${FN[m.p]}</span> na ${pos(m.x,m.y)}`;
+  $('aScore').innerHTML=players.map((p,i)=>`<span style="color:${COL[i]}">${FN[i]} ${p.s} pkt, jedn. ${p.u}</span>`).join(' · ')+(k==hist.length?' (po końcowym liczeniu)':'');
+  $('aText').innerHTML=r.top?'<p>💡 <b>Był lepszy ruch</b></p>'+r.html('Zagrano',players[m.p].bot?'tej frakcji':'gracza'):'<p>👍 Dobry ruch: nie widzę wyraźnie lepszego.</p>';
+  $('aPv').hidden=!r.top;
+  if(r.top){const c=$('aPv').getContext('2d');c.setTransform(1.1,0,0,1.1,0,0);paint(c,r.top.t);if(r.top.i!==null){const[x,y]=anchor(r.top.t.F[r.top.i]);circle(c,x,y,9,COL[m.p])}}
+  cam.x=(m.x+.5)*100;cam.y=(m.y+.5)*100;render();
+}
+// największe błędy, liczone po kawałku, żeby nie blokować ekranu
+function errors(){
+  const id=++job,found=[],bots=$('aBots').checked||anal.players.every(p=>p.bot),back=step_;
+  let k=0;
+  (function next(){
+    if(!anal||id!=job)return;
+    for(const t=Date.now();k<hist.length&&Date.now()-t<60;k++){
+      if(!bots&&anal.players[hist[k].p].bot)continue;
+      const r=verdict(k);if(r.top)found.push({k,p:hist[k].p,gap:r.gap});
+    }
+    if(k<hist.length){$('aList').textContent=`Analizuję… ${Math.round(k/hist.length*100)}%`;setTimeout(next,0);return}
+    go(step_);
+    const list=anal.players.flatMap((_,i)=>found.filter(f=>f.p==i).sort((a,b)=>b.gap-a.gap).slice(0,4));
+    $('aList').innerHTML=list.map(f=>`<button data-k="${f.k+1}" style="border-color:${COL[f.p]}">${FN[f.p]}, ruch ${f.k+1}: strata ok. ${num(f.gap)}</button>`).join('')||'Bez wyraźnych błędów.';
+  })();
+}
+function openAnalysis(){
+  anal={board,players,deck,turn,last,mark,cam:{...cam}};cache=[];
+  $('end').close();$('hud').hidden=$('bar').hidden=$('side3').hidden=true;$('ana').hidden=false;$('side').classList.add('ana');$('aList').innerHTML='';go(1);
+}
+function closeAnalysis(){
+  job++;({board,players,deck,turn,last,mark,cam}=anal);anal=null;hint=null;
+  $('ana').hidden=true;$('side').classList.remove('ana');ui();showEnd();
+}
+// ---- gra korespondencyjna: zapis jak w szachach, np. „K7 12. 2:-1b G” ----
+let corr=null,quiet=false;
+const CK='gwiezdny-corr',LET={r:'P',s:'I',f:'G',m:'N'};
+const games=()=>{try{return JSON.parse(localStorage.getItem(CK))||{}}catch(e){return{}}};
+const store=g=>{try{localStorage.setItem(CK,JSON.stringify(g))}catch(e){$('cWarn').textContent='Nie udało się zapisać partii w tej przeglądarce.'}};
+const turned=(e,k)=>{while(k--)e=e[3]+e.slice(0,3);return e};
+const canon=e=>[0,1,2,3].map(k=>turned(e,k)).sort()[0];
+// ruch: pole, obrót a–d, jednostka (z numerem, gdy to nie pierwszy element tego rodzaju)
+function note(m){
+  let t=`${pos(m.x,m.y)}${'abcd'[[0,1,2,3].find(k=>turned(canon(m.e),k)==m.e)]}`;
+  if(m.i!==null){
+    const F=feats({e:m.e,f:m.f,x:0,y:0}).F,k=F[m.i].k,n=F.slice(0,m.i+1).filter(f=>f.k==k).length;
+    t+=' '+LET[k]+(n>1?n:'');
+  }
+  return t;
+}
+const MOVE=/^(-?\d+):(-?\d+)([a-d])(?: ?([PIGN])(\d)?)?$/;
+function corrSave(){
+  if(quiet)return;
+  corr.mv=hist.map(note);
+  const all=games();all[corr.g]=corr;store(all);
+}
+// odtwarza partię od początku; zwraca opis błędu albo pusty tekst
+function corrOpen(g,join){
+  quiet=true;corr=g;
+  [0,1,2,3].forEach(c=>$('s'+c).value=c<g.n?'h':'off');
+  $('seed').value=g.c;$('mis').checked=false;$('learn').checked=false;
+  newGame();
+  let err='';
+  for(const text of g.mv){
+    if(over)break;
+    const m=String(text).match(MOVE);
+    if(!m){err='Ta partia ma stary format zapisu. Załóż nową.';break}
+    const x=+m[1],y=0-m[2],c={...cur},want=turned(canon(cur.e),'abcd'.indexOf(m[3]));let ok=false;
+    for(let r=0;r<4&&!ok;r++,rotate(c))ok=c.e==want&&!mismatch(x,y,c);
+    if(!ok){err='Ten ruch nie pasuje do partii.';break}
+    players[turn].st.tiles++;last=feats({...cur,e:want,x,y});board.set(x+','+y,last);cur=null;phase='unit';mark=last;mark.by=turn;
+    if(!m[4]){endTurn();continue}
+    const i=last.F.map((f,i)=>i).filter(i=>LET[last.F[i].k]==m[4])[(+m[5]||1)-1];
+    if(!options().includes(i)){err='Niedozwolona jednostka w tym ruchu.';break}
+    send(i);
+  }
+  if(err){quiet=false;corr=null;if(!load())newGame();return err}
+  if(join)g.me=turn; // nowa partia na tym urządzeniu: gram frakcją, która ma ruch
+  quiet=false;ui();return'';
+}
+// zwykle tylko ruchy od Twojej ostatniej tury; nagłówek z kodem tylko, gdy zapis zaczyna się od 1.
+function pack(g,full){
+  const from=full?0:Math.max(0,g.mv.length-(g.n-1));
+  return`${g.g} ${from?'':`[${g.c}/${g.n}] `}${from+1}. ${g.mv.slice(from).join(', ')}`;
+}
+function corrImport(text){
+  const h=text.trim().replace(/\s+/g,' ').match(/^(\w+) (?:\[([\w-]+)\/([234])\] )?(\d+)\. (.+)$/);
+  if(!h)return'To nie jest poprawny zapis ruchu.';
+  const[,id,code_,n,first,list]=h,mv=list.split(/, ?/),from=first-1,old=games()[id],have=old?old.mv.length:0;
+  if(!mv.every(t=>MOVE.test(t)))return'To nie jest poprawny zapis ruchu.';
+  if(!old&&(from||!CODE.test(code_)))return'Nie masz tej partii. Poproś przeciwnika o „całą partię”.';
+  if(old&&code_&&code_!=old.c)return'Masz już inną partię o oznaczeniu '+id+'. Usuń ją albo poproś o nową.';
+  if(from>have)return'Brakuje Ci wcześniejszych ruchów. Poproś o „całą partię”.';
+  if(old&&(from+mv.length<have||mv.some((t,k)=>from+k<have&&t!=old.mv[from+k])))return'Ten zapis jest starszy niż Twoja partia albo ma inne ruchy.';
+  const g=old?{...old,mv:[...old.mv,...mv.slice(have-from)]}:{g:id,c:code_,n:+n,mv,me:0};
+  return corrOpen(g,!old);
+}
+const newTag=()=>{const all=games();let t;do t=Math.random().toString(36).slice(2,4).toUpperCase();while(t.length<2||all[t]);return t};
+function corrList(){
+  const all=games();
+  $('cList').innerHTML=Object.values(all).map(g=>`<div class="cg"><button data-open="${g.g}" style="border-color:${COLS[g.me]}">${NAMES[g.me]} · ${g.g} · ruchów: ${g.mv.length}</button><button data-del="${g.g}" aria-label="Usuń partię">🗑</button></div>`).join('');
+}
+function corrShow(send){
+  corrList();$('cWarn').textContent='';$('cIn').value='';$('cOutBox').hidden=!send||!corr;
+  if(send&&corr){corrSave();$('cFull').checked=false;$('cOut').value=pack(corr,false);$('cCopy').textContent='📋 Kopiuj dla przeciwnika'}
+  $('corr').showModal();
+}
+function corrEnter(err){
+  if(err){$('cWarn').textContent=err;return}
+  $('corr').close();$('title').close();$('end').close();pickNext();if(over)showEnd();
+}
+// powrót do zwykłej gry i jej własnego zapisu
+function leaveCorr(){if(!corr)return;corr=null;if(!load())newGame()}
+function best(all){
+  let top=null;
+  for(const s of spots()){
+    const c={...cur};
+    for(let r=0;r<4;r++,rotate(c)){
+      if(mismatch(s.x,s.y,c))continue;
+      const t=feats({...c,x:s.x,y:s.y}),k=s.x+','+s.y;
+      board.set(k,t);const m=evaluate(t);board.delete(k);
+      all?.push(m);
+      if(!top||m.v>top.v)top=m;
+    }
+  }
+  return top;
+}
+function botMove(){
+  if(misOn&&!paused())snap();
+  if(paused()){timer=setTimeout(botMove,500);return}
+  const all=[];let top=best(all);
+  let why;
+  if(learn){top=think(all,0);why=explain(top)}else if(players[turn].lvl==3)top=think(all);
+  sfx('put');players[turn].st.tiles++;last=mark=top.t;mark.by=turn;board.set(last.x+','+last.y,last);cur=null;phase='unit';
+  log(`${FN[turn]} (komputer) dokłada sektor na ${pos(last.x,last.y)}${top.i===null?'.':': '+UNIT[last.F[top.i].k]+'.'}`,top.i===null?'🪐':ICON[last.F[top.i].k],turn);
+  const who=FN[turn];
+  top.i===null?endTurn():send(top.i);
+  if(why&&!over&&players.some(p=>!p.bot))coach(`🤖 Ruch frakcji ${who}`,why,top);
+  if(players.every(p=>p.bot))$('fit').onclick();
+}
+const KEY='gwiezdny-sektor-v1';
+function save(){
+  if(anal)return;
+  if(corr){corrSave();return}
+  const k=t=>t?t.x+','+t.y:null;
+  try{localStorage.setItem(KEY,JSON.stringify({misOn,hist,code,dlc,Z,learn,size,tiles:[...board.values()],deck,cur,players,turn,phase,over,cam,last:k(last),mark:k(mark),by:mark?.by,log:$('log').innerHTML}))}catch(e){}
+}
+function load(){
+  try{
+    const d=JSON.parse(localStorage.getItem(KEY));
+    if(!d)return false;
+    board=new Map(d.tiles.map(t=>[t.x+','+t.y,t]));
+    ({deck,cur,players,turn,phase,over,cam}=d);
+    last=board.get(d.last)||null;mark=board.get(d.mark)||null;if(mark)mark.by=d.by;
+    misOn=!!d.misOn;$('mis').checked=misOn;hist=d.hist||[];code=d.code||'';dlc=!!d.dlc;Z=d.Z||{};$('dlc').checked=dlc;learn=!!d.learn;$('learn').checked=learn;size=d.size||72;$('size').value=size;
+    players.forEach((q,i)=>{q.c??=i;q.st??=blank();q.res??={d:0,k:0,a:0};q.mp={...mpNew(),...q.mp};q.mis??=[]});factions();
+    for(let c=0;c<4;c++){const q=players.find(q=>q.c==c);$('s'+c).value=q?(q.bot?String(q.lvl||2):'h'):'off'}
+    $('log').innerHTML=d.log;ui();return true;
+  }catch(e){return false}
+}
+// nakładka na mapie: stan graczy i akcje bieżącej tury
+function hud(){
+  const off=!!anal;$('hud').hidden=$('bar').hidden=$('side3').hidden=off;if(off)return;
+  $('hud').innerHTML=players.map((p,i)=>`<div class="chip ${i==turn&&!over?'on':''}" style="border-color:${COL[i]};color:${COL[i]}">${FN[i]}<br><b>${p.s}</b> pkt · ♟<b>${p.u}</b>${dlc?`<br>D${p.res.d} K${p.res.k} A${p.res.a}`:''}</div>`).join('');
+  $('legend').style.top=(dlc?70:56)+'px';
+  const bot=isBot(),unit=phase=='unit'&&!bot;
+  $('bSend').hidden=!corr||!over&&turn==corr.me;
+  $('bMsg').textContent=over?'Koniec gry':bot?(corr?'Wyślij ruch ✉ · czeka '+FN[turn]:FN[turn]+' myśli…'):unit?'Dotknij znacznika lub pomiń':pend?'Dotknij ponownie lub ✔':`Twój ruch · stos: ${deck.length}`;
+  $('bPv').hidden=!cur;
+  if(cur){const c=$('bPv').getContext('2d');c.setTransform(1.12,0,0,1.12,0,0);paint(c,feats({...cur}))}
+  $('bRot').hidden=phase!='tile'||bot;
+  $('bOk').hidden=!pend||!!mismatch(pend.x,pend.y,cur);
+  $('bSkip').hidden=!unit&&!over;$('bSkip').textContent=over?'Wyniki':'Pomiń ▶';
+  $('hMis').hidden=!misOn||over||players.every(p=>p.bot);
+}
+function ui(){
+  hud();
+  $('misBtn').hidden=!misOn||over||players.every(p=>p.bot);
+  if(phase!='tile'||isBot())pend=null;
+  $('ok').hidden=!pend||!!mismatch(pend.x,pend.y,cur);
+  showCode();
+  $('players').innerHTML=players.map((p,i)=>`<div class="p ${i==turn&&!over?'on':''}" style="border-color:${COL[i]}"><span>${FN[i]}${p.bot?' (AI '+['','łatwy','średni','trudny'][p.lvl||2]+')':''}</span><span>${p.s} pkt, jednostki: ${p.u}${dlc?`<br><small>D ${p.res.d} · K ${p.res.k} · A ${p.res.a}</small>`:''}</span></div>`).join('');
+  $('left').textContent='Sektory w stosie: '+deck.length;
+  const p=$('pv').getContext('2d');p.setTransform(1.1,0,0,1.1,0,0);p.clearRect(0,0,100,100);
+  if(cur||last)paint(p,cur?feats({...cur}):last);
+  $('rot').disabled=phase!='tile'||isBot();
+  $('msg').textContent=over?'Gra zakończona':isBot()?FN[turn]+': komputer myśli…':FN[turn]+(phase=='tile'?': połóż sektor na zielonym polu':': wyślij jednostkę lub pomiń');
+  const u=$('units');u.innerHTML='';
+  if(phase=='unit'){
+    const btn=(s,fn)=>{const b=document.createElement('button');b.textContent=s;b.onclick=fn;u.append(b)};
+    options().forEach((i,n)=>{
+      const f=last.F[i],[x,y]=anchor(f);
+      btn(`${UNIT[f.k]}${f.k=='m'?'':', '+(y<40?'góra ':y>60?'dół ':'')+(x<40?'lewo':x>60?'prawo':'środek')}`,()=>send(i));
+    });
+    btn('Pomiń wysłanie jednostki / Zakończ turę',endTurn);
+  }
+  render();save();
+  clearTimeout(timer);if(phase=='tile'&&players[turn].bot)timer=setTimeout(botMove,800);
+}
+function turnTile(){if(phase=='tile'&&!isBot()){rotate(cur);sfx('rot');ui()}}
+function zoom(k){cam.z=Math.min(3,Math.max(.08,cam.z*k));render()}
+const pts=new Map();let moved=0;
+cv.oncontextmenu=e=>e.preventDefault();
+const world=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left-r.width/2)/cam.z+cam.x,(e.clientY-r.top-r.height/2)/cam.z+cam.y]};
+cv.onpointerdown=e=>{
+  clearTimeout(hold);held=false;
+  if(!pts.size&&!hl){const w=world(e);hold=setTimeout(()=>{if(moved<=8&&pts.size==1){held=true;inspect(...w);render()}},450)}
+  if(!pts.size)moved=0;pts.set(e.pointerId,e);cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{
+  const o=pts.get(e.pointerId);if(!o)return;
+  if(pts.size==2){
+    const b=[...pts.values()].find(p=>p!=o),h=p=>Math.hypot(p.clientX-b.clientX,p.clientY-b.clientY);
+    moved=99;pts.set(e.pointerId,e);zoom(h(e)/(h(o)||1));return;
+  }
+  const dx=e.clientX-o.clientX,dy=e.clientY-o.clientY;
+  moved+=Math.abs(dx)+Math.abs(dy);cam.x-=dx/cam.z;cam.y-=dy/cam.z;pts.set(e.pointerId,e);render();
+};
+cv.onpointercancel=e=>{clearTimeout(hold);pts.delete(e.pointerId)};
+cv.onpointerup=e=>{
+  clearTimeout(hold);pts.delete(e.pointerId);if(moved>8||pts.size)return;
+  if(held&&hl)return;
+  if(hl){uninspect();return}
+  if(isBot())return;
+  const r=cv.getBoundingClientRect(),x=(e.clientX-r.left-r.width/2)/cam.z+cam.x,y=(e.clientY-r.top-r.height/2)/cam.z+cam.y;
+  const tx=Math.floor(x/100),ty=Math.floor(y/100);
+  if(phase=='tile'){
+    if(pend&&pend.x==tx&&pend.y==ty)place(tx,ty);
+    else if(spots().some(s=>s.x==tx&&s.y==ty)){pend={x:tx,y:ty};ui()}
+    else if(!at(tx,ty)){pend=null;place(tx,ty);ui()}
+  }
+  else if(phase=='unit'&&tx==last.x&&ty==last.y){
+    const near=options().map(i=>{const a=anchor(last.F[i]);return[Math.hypot(a[0]-x+tx*100,a[1]-y+ty*100),i]}).sort((a,b)=>a[0]-b[0])[0];
+    if(near&&near[0]<20)send(near[1]);
+  }
+};
+cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.12:.89)};
+addEventListener('keydown',e=>{if(anal){if(e.code=='ArrowLeft')go(step_-1);if(e.code=='ArrowRight')go(step_+1);if(e.code=='Escape')closeAnalysis();return}if(paused())return;if(e.code=='Escape'){e.preventDefault();$('menuBtn').onclick();return}if(e.code=='KeyR'||e.code=='Space'){e.preventDefault();turnTile()}});
+addEventListener('resize',render);
+$('rot').onclick=turnTile;
+$('ok').onclick=()=>{if(pend&&!isBot())place(pend.x,pend.y)};
+$('new').onclick=()=>{$('menu').close();$('warn').textContent=over?'':'Start kasuje trwającą partię.';$('setup').showModal()};
+$('back').onclick=()=>$('setup').close();
+$('start').onclick=()=>{
+  corr=null;
+  if([0,1,2,3].filter(c=>$('s'+c).value!='off').length<2){$('warn').textContent='Otwórz co najmniej 2 sloty.';return}
+  const typed=$('seed').value.trim();
+  if(typed&&!CODE.test(typed.toUpperCase())){$('warn').textContent='Nieprawidłowy kod mapy. Wzór: 108-D-K7F2QX';return}
+  $('cont').textContent='Kontynuuj partię';$('setup').close();$('title').close();$('end').close();newGame();pickNext();
+};
+$('helpBtn').onclick=()=>$('help').showModal();
+addEventListener('pagehide',save);
+$('fit').onclick=()=>{
+  const t=[...board.values()],X=t.map(a=>a.x),Y=t.map(a=>a.y),a=Math.min(...X),b=Math.max(...X),c=Math.min(...Y),d=Math.max(...Y);
+  $('menu').open&&$('menu').close();
+  const r=cv.getBoundingClientRect();
+  cam={x:(a+b+1)*50,y:(c+d+1)*50,z:Math.min(1.5,r.width/((b-a+3)*100),r.height/((d-c+3)*100))};render();
+};
+$('tNew').onclick=$('again').onclick=()=>$('new').onclick();
+$('tHelp').onclick=()=>$('help').showModal();
+$('cont').onclick=()=>{if($('cont').textContent!='Zobacz ostatnią mapę')leaveCorr();$('title').close();pickNext()};
+$('pick').oncancel=e=>{if(!$('pick').dataset.view)e.preventDefault();else delete $('pick').dataset.view};
+$('pick').onclick=e=>{const d=$('pick');if(d.dataset.view&&e.target===d){delete d.dataset.view;d.close()}};
+$('misBtn').onclick=()=>{$('pX').hidden=false;myMissions()};
+$('pX').onclick=()=>{delete $('pick').dataset.view;$('pick').close()};
+$('see').onclick=()=>$('end').close();
+$('home').onclick=()=>{$('end').close();$('cont').hidden=false;$('cont').textContent='Zobacz ostatnią mapę';$('title').showModal()};
+$('res').onclick=()=>{$('menu').close();showEnd()};
+for(const id of['menu','help','setup','end','coach','corr']){
+  const d=$(id);d.onclick=e=>{
+    const r=d.getBoundingClientRect(),outside=(id=='menu'||id=='help')&&e.target===d&&(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom);
+    if(outside||e.target.classList?.contains('x'))d.close();
+  };
+}
+document.querySelectorAll?.('.copy').forEach(b=>b.onclick=()=>{
+  const el=$(b.dataset.from);if(!el.value)el.value=newCode();el.select();
+  let ok=false;try{ok=document.execCommand('copy')}catch(e){}
+  const icon=b.dataset.from=='seed',was=b.textContent;b.textContent=ok?(icon?'✔':'✔ Skopiowano'):(icon?'✍':'Zaznaczono, skopiuj ręcznie');setTimeout(()=>b.textContent=icon?'📋':'📋 Kopiuj kod',2000);
+});
+$('roll').onclick=()=>$('seed').value=newCode();
+// kod i ustawienia mapy zawsze się zgadzają
+$('seed').oninput=()=>{const m=$('seed').value.trim().toUpperCase().match(CODE);if(m){$('size').value=m[1];$('dlc').checked=m[2]=='D'}};
+$('size').onchange=$('dlc').onchange=()=>{const m=$('seed').value.trim().toUpperCase().match(CODE);if(m)$('seed').value=`${$('size').value}-${$('dlc').checked?'D':'B'}-${m[3]}`};
+$('anaBtn').onclick=openAnalysis;$('aX').onclick=closeAnalysis;
+$('a0').onclick=()=>go(1);$('aP').onclick=()=>go(step_-1);$('aN').onclick=()=>go(step_+1);$('a9').onclick=()=>go(hist.length);
+$('aErr').onclick=errors;
+$('aList').onclick=e=>{const k=e.target.dataset?.k;if(k){go(+k);$('side').scrollTop=0}};
+$('bRot').onclick=$('bPv').onclick=turnTile;
+$('bOk').onclick=()=>$('ok').onclick();
+$('bSkip').onclick=()=>{if(over)showEnd();else if(phase=='unit'&&!isBot())endTurn()};
+$('hMenu').onclick=()=>$('menuBtn').onclick();
+$('hMis').onclick=()=>$('misBtn').onclick();
+$('hPanel').onclick=()=>{document.body?.classList.toggle('shut');render()};
+if(typeof matchMedia!='undefined'&&matchMedia('(max-width:700px)').matches)document.body.classList.add('shut');
+$('tCorr').onclick=()=>corrShow(false);
+$('bSend').onclick=()=>corrShow(true);
+$('eSend').onclick=()=>{$('end').close();corrShow(true)};
+$('cLoad').onclick=()=>{const err=corrImport($('cIn').value);if(err&&corr&&quiet)quiet=false;corrEnter(err);if(err)corrList()};
+$('cNew').onclick=()=>{
+  $('dlc').checked=$('cDlc').checked;$('size').value=$('cSize').value;$('seed').value='';
+  corrEnter(corrOpen({g:newTag(),c:newCode(),n:+$('cN').value,mv:[],me:0}));
+};
+$('cList').onclick=e=>{
+  const{open,del}=e.target.dataset,all=games();
+  if(open)corrEnter(corrOpen(all[open]));
+  if(del){
+    if(e.target.textContent!='Usunąć?'){e.target.textContent='Usunąć?';return}
+    delete all[del];store(all);if(corr?.g==del)leaveCorr();corrList();
+  }
+};
+$('cFull').onchange=()=>{$('cOut').value=pack(corr,$('cFull').checked);$('cCopy').textContent='📋 Kopiuj dla przeciwnika'};
+$('cCopy').onclick=()=>{$('cOut').select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}$('cCopy').textContent=ok?'✔ Skopiowano':'Zaznaczono, skopiuj ręcznie'};
+$('menuBtn').onclick=()=>{$('res').hidden=!over;$('menu').showModal()};
+let frame=0;
+if(typeof requestAnimationFrame!='undefined')(function anim(now){if(dlc&&now-frame>100&&!paused()){frame=now;render()}requestAnimationFrame(anim)})(0);
+const saved=load();if(!saved)newGame();
+$('cont').hidden=!saved;if(saved&&over)$('cont').textContent='Zobacz ostatnią mapę';
+$('title').showModal();
+</script></body></html>
